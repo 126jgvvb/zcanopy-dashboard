@@ -21,6 +21,7 @@ import {
   Phone,
   MessageSquare,
   Plus,
+  AlertTriangle,
 } from "lucide-react";
 
 interface LandlordVerification {
@@ -47,6 +48,8 @@ interface LandlordVerification {
   rejectionReason: string;
   status: string;
   requiresLandlordAuthorization?: boolean;
+  /** True when the broker submitted without block/plot numbers. */
+  titleParticularsIncomplete?: boolean;
   /** Every phone number registered against this landlord on the registry. */
   landlordPhones?: LandlordPhone[];
   /** The number the landlord's SMS OTPs are currently delivered to. */
@@ -66,6 +69,7 @@ function tenureLocationSummary(v: LandlordVerification): string {
   if (v.plotNumber) parts.push(`PLT ${v.plotNumber}`);
   if (v.subCountyVillage) parts.push(v.subCountyVillage);
   if (v.ccoRefNumber) parts.push(v.ccoRefNumber);
+  if (v.titleParticularsIncomplete) parts.push("no block/plot");
   return parts.length ? parts.join(" · ") : "—";
 }
 
@@ -371,7 +375,19 @@ export default function LandlordVerificationsPage() {
                             {v.tenureType === "customary" ? "Customary (CCO)" : v.tenureType}
                           </span>
                         </td>
-                        <td className="py-3 pr-4 text-xs text-gray-500">{tenureLocationSummary(v)}</td>
+                        <td className="py-3 pr-4 text-xs text-gray-500">
+                          <div className="flex flex-col gap-1">
+                            <span>{tenureLocationSummary(v)}</span>
+                            {v.titleParticularsIncomplete ? (
+                              <span
+                                title="The broker did not provide block/plot numbers"
+                                className="inline-flex w-fit items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700"
+                              >
+                                <AlertTriangle className="h-3 w-3" /> No block/plot
+                              </span>
+                            ) : null}
+                          </div>
+                        </td>
                         <td className="py-2 pr-4">
                           {v.status === "approved" ? (
                             <span className="inline-flex items-center gap-1 rounded-full bg-green-50 px-2 py-0.5 text-xs font-mono font-semibold text-green-700">
@@ -494,12 +510,26 @@ export default function LandlordVerificationsPage() {
                                   ) : null}
                                   {v.blockNumber ? (
                                     <div className="flex justify-between gap-3">
-                                      <dt className="text-gray-500">Block / Plot</dt>
-                                      <dd className="font-mono">
-                                        {v.blockNumber} / {v.plotNumber}
-                                      </dd>
+                                      <dt className="text-gray-500">Block number</dt>
+                                      <dd className="font-mono">{v.blockNumber}</dd>
                                     </div>
-                                  ) : null}
+                                  ) : (
+                                    <div className="flex justify-between gap-3">
+                                      <dt className="text-gray-500">Block number</dt>
+                                      <dd className="text-gray-400">Not provided</dd>
+                                    </div>
+                                  )}
+                                  {v.plotNumber ? (
+                                    <div className="flex justify-between gap-3">
+                                      <dt className="text-gray-500">Plot number</dt>
+                                      <dd className="font-mono">{v.plotNumber}</dd>
+                                    </div>
+                                  ) : (
+                                    <div className="flex justify-between gap-3">
+                                      <dt className="text-gray-500">Plot number</dt>
+                                      <dd className="text-gray-400">Not provided</dd>
+                                    </div>
+                                  )}
                                   {v.subCountyVillage ? (
                                     <div className="flex justify-between gap-3">
                                       <dt className="text-gray-500">Sub-County &amp; Village</dt>
@@ -519,6 +549,16 @@ export default function LandlordVerificationsPage() {
                                     </div>
                                   ) : null}
                                 </dl>
+                                {v.titleParticularsIncomplete ? (
+                                  <div className="mt-3 flex items-start gap-2 rounded-lg bg-amber-50 p-2.5 text-[11px] leading-relaxed text-amber-800">
+                                    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                                    <span>
+                                      Submitted without block/plot numbers. Withdrawal OTPs still go to the
+                                      landlord&apos;s registered phone; treat missing title particulars as a
+                                      fraud risk and confirm the deed before approving.
+                                    </span>
+                                  </div>
+                                ) : null}
                               </div>
                               <div className="space-y-3">
                                 <div className="rounded-xl border border-[var(--zcanopy-border)] bg-[var(--zcanopy-surface)] p-3">
