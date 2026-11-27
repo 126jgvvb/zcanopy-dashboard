@@ -50,6 +50,8 @@ interface LandlordVerification {
   requiresLandlordAuthorization?: boolean;
   /** True when the broker submitted without block/plot numbers. */
   titleParticularsIncomplete?: boolean;
+  /** Broker indicated they could not provide MZO/tenure/title particulars. */
+  titleDetailsUnavailable?: boolean;
   /** Every phone number registered against this landlord on the registry. */
   landlordPhones?: LandlordPhone[];
   /** The number the landlord's SMS OTPs are currently delivered to. */
@@ -69,7 +71,8 @@ function tenureLocationSummary(v: LandlordVerification): string {
   if (v.plotNumber) parts.push(`PLT ${v.plotNumber}`);
   if (v.subCountyVillage) parts.push(v.subCountyVillage);
   if (v.ccoRefNumber) parts.push(v.ccoRefNumber);
-  if (v.titleParticularsIncomplete) parts.push("no block/plot");
+  if (v.titleDetailsUnavailable) parts.push("title details unavailable");
+  else if (v.titleParticularsIncomplete) parts.push("no block/plot");
   return parts.length ? parts.join(" · ") : "—";
 }
 
@@ -369,16 +372,27 @@ export default function LandlordVerificationsPage() {
                             <span className="text-xs text-gray-400">—</span>
                           )}
                         </td>
-                        <td className="py-3 pr-4 text-gray-500">{v.mzoDistrict}</td>
+                        <td className="py-3 pr-4 text-gray-500">{v.mzoDistrict || "—"}</td>
                         <td className="py-2 pr-4">
-                          <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs capitalize text-gray-600">
-                            {v.tenureType === "customary" ? "Customary (CCO)" : v.tenureType}
-                          </span>
+                          {v.tenureType ? (
+                            <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs capitalize text-gray-600">
+                              {v.tenureType === "customary" ? "Customary (CCO)" : v.tenureType}
+                            </span>
+                          ) : (
+                            <span className="text-xs text-gray-400">Not provided</span>
+                          )}
                         </td>
                         <td className="py-3 pr-4 text-xs text-gray-500">
                           <div className="flex flex-col gap-1">
                             <span>{tenureLocationSummary(v)}</span>
-                            {v.titleParticularsIncomplete ? (
+                            {v.titleDetailsUnavailable ? (
+                              <span
+                                title="The broker indicated title details were unavailable"
+                                className="inline-flex w-fit items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-medium text-red-700"
+                              >
+                                <AlertTriangle className="h-3 w-3" /> Title details unavailable
+                              </span>
+                            ) : v.titleParticularsIncomplete ? (
                               <span
                                 title="The broker did not provide block/plot numbers"
                                 className="inline-flex w-fit items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700"
@@ -486,12 +500,16 @@ export default function LandlordVerificationsPage() {
                                 <dl className="space-y-1 text-xs">
                                   <div className="flex justify-between gap-3">
                                     <dt className="text-gray-500">MZO / District</dt>
-                                    <dd className="font-medium">{v.mzoDistrict}</dd>
+                                    <dd className="font-medium">{v.mzoDistrict || <span className="text-gray-400 font-normal">Not provided</span>}</dd>
                                   </div>
                                   <div className="flex justify-between gap-3">
                                     <dt className="text-gray-500">Tenure</dt>
                                     <dd className="capitalize">
-                                      {v.tenureType === "customary" ? "Customary (CCO)" : v.tenureType}
+                                      {v.tenureType
+                                        ? v.tenureType === "customary"
+                                          ? "Customary (CCO)"
+                                          : v.tenureType
+                                        : <span className="text-gray-400 normal-case">Not provided</span>}
                                     </dd>
                                   </div>
                                   {v.countyDivision ? (
@@ -549,7 +567,16 @@ export default function LandlordVerificationsPage() {
                                     </div>
                                   ) : null}
                                 </dl>
-                                {v.titleParticularsIncomplete ? (
+                                {v.titleDetailsUnavailable ? (
+                                  <div className="mt-3 flex items-start gap-2 rounded-lg bg-red-50 p-2.5 text-[11px] leading-relaxed text-red-800">
+                                    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                                    <span>
+                                      The broker submitted without MZO/tenure/title location details. Withdrawal OTPs
+                                      still go to the landlord&apos;s registered phone, but treat this as a high fraud
+                                      risk and confirm the deed before approving.
+                                    </span>
+                                  </div>
+                                ) : v.titleParticularsIncomplete ? (
                                   <div className="mt-3 flex items-start gap-2 rounded-lg bg-amber-50 p-2.5 text-[11px] leading-relaxed text-amber-800">
                                     <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                                     <span>
