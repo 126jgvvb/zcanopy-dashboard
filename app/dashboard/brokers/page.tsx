@@ -246,6 +246,11 @@ function BrokerTable({
                   <div>
                     <p className="font-medium">{b.username}</p>
                     <p className="text-xs text-gray-400">{b.title || "Broker"}</p>
+                    {b.customerId && (
+                      <span className="mt-0.5 inline-flex rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-semibold text-blue-700">
+                        Upgraded from customer
+                      </span>
+                    )}
                   </div>
                 </div>
               </td>

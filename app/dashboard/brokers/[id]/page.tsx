@@ -234,12 +234,29 @@ export default function BrokerDetailPage({
               >
                 {parsedTier.tier || "prop"} tier
               </span>
+              {broker.customerId && (
+                <span className="mt-2 inline-flex rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-700">
+                  Upgraded from customer
+                </span>
+              )}
             </div>
             <div className="mt-5 space-y-2.5 text-sm">
               <InfoRow label="Email" value={broker.email} />
               <InfoRow label="Phone" value={broker.phoneNumber} />
               <InfoRow label="Brand Name" value={broker.brokerBrandName || "—"} />
               <InfoRow label="Code" value={broker.brokerCode} mono />
+              {broker.customerId && (
+                <div className="flex items-center justify-between">
+                  <span className="text-xs text-gray-400">Source customer</span>
+                  <Link
+                    href={`/dashboard/customers/${broker.customerId}`}
+                    className="text-sm font-medium underline"
+                    style={{ color: COLORS.primary }}
+                  >
+                    View customer record
+                  </Link>
+                </div>
+              )}
               <InfoRow label="Location" value={broker.location} />
               <InfoRow label="Wallet" value={currency(wallet)} highlight />
               <InfoRow label="Verified" value={broker.isVerified ? "Yes" : "No"} />
