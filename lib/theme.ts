@@ -36,6 +36,7 @@ export type AdminCapability =
   | "manage_finances"
   | "manage_messages"
   | "manage_customers"
+  | "manage_recommendations"
   | "view_logs"
   | "view_sessions";
 
@@ -45,6 +46,7 @@ const ADMIN_ALLOWED = new Set<AdminCapability>([
   "manage_finances",
   "manage_messages",
   "manage_customers",
+  "manage_recommendations",
   "view_logs",
   "view_sessions",
 ]);

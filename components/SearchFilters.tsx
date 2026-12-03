@@ -6,6 +6,7 @@ const QUERY_PRESENCE = ["all", "with_query", "no_query"] as const;
 interface SearchFiltersProps {
   filters: {
     customerId?: string;
+    deviceId?: string;
     query?: string;
     queryPresence?: (typeof QUERY_PRESENCE)[number];
     propertyType?: string;
@@ -60,6 +61,12 @@ export default function SearchFilters({ filters, onChange, onReset }: SearchFilt
         value={filters.customerId || ""}
         onChange={(v) => updateField("customerId", v || undefined)}
         placeholder="Optional customer ID filter"
+      />
+      <InputField
+        label="Device ID"
+        value={filters.deviceId || ""}
+        onChange={(v) => updateField("deviceId", v || undefined)}
+        placeholder="Optional device ID filter"
       />
       <InputField
         label="Search Query"

@@ -26,6 +26,7 @@ export default function SearchesPage() {
   const { admin } = useAuth();
   const [filters, setFilters] = useState({
     customerId: undefined as string | undefined,
+    deviceId: undefined as string | undefined,
     query: undefined as string | undefined,
     queryPresence: "all" as "all" | "with_query" | "no_query",
     propertyType: undefined as string | undefined,
@@ -49,6 +50,7 @@ export default function SearchesPage() {
     (token) =>
       adminApi.searches(token, page, PAGE_SIZE, {
         customerId: filters.customerId,
+        deviceId: filters.deviceId,
         query: filters.query,
         propertyType: filters.propertyType,
         location: filters.location,
@@ -64,6 +66,7 @@ export default function SearchesPage() {
     [
       page,
       filters.customerId,
+      filters.deviceId,
       filters.query,
       filters.propertyType,
       filters.location,
@@ -166,6 +169,7 @@ export default function SearchesPage() {
   const resetFilters = () => {
     setFilters({
       customerId: undefined,
+      deviceId: undefined,
       query: undefined,
       queryPresence: "all",
       propertyType: undefined,
@@ -357,7 +361,9 @@ export default function SearchesPage() {
       const searchRows = allData.map((s: any) => [
         s.id,
         s.customerId || "—",
+        s.deviceId || "—",
         s.query || "—",
+        s.listingKind || "rent",
         s.location || "—",
         s.propertyType || "—",
         s.radius ? `${s.radius} km` : "—",
@@ -373,7 +379,7 @@ export default function SearchesPage() {
 
       autoTable(doc, {
         startY: y,
-        head: [["ID", "Customer", "Query", "Location", "Type", "Radius", "Price Range", "County/District", "Filters", "Results", "Property IDs", "Created"]],
+        head: [["ID", "Customer", "Device", "Query", "Listing", "Location", "Type", "Radius", "Price Range", "County/District", "Filters", "Results", "Property IDs", "Created"]],
         body: searchRows,
         theme: "striped",
         headStyles: { fillColor: primaryColor, textColor: 255, fontSize: 6 },
@@ -472,7 +478,9 @@ export default function SearchesPage() {
                   ) : null}
                   <th className="py-2 pr-4">ID</th>
                   <th className="py-2 pr-4">Customer ID</th>
+                  <th className="py-2 pr-4">Device ID</th>
                   <th className="py-2 pr-4">Query</th>
+                  <th className="py-2 pr-4">Listing</th>
                   <th className="py-2 pr-4">Location</th>
                   <th className="py-2 pr-4">Type</th>
                   <th className="py-2 pr-4">Radius (km)</th>
@@ -503,7 +511,9 @@ export default function SearchesPage() {
                     ) : null}
                     <td className="py-2.5 pr-4 font-mono text-xs">{s.id}</td>
                     <td className="py-2.5 pr-4 font-mono text-xs">{s.customerId || "—"}</td>
+                    <td className="py-2.5 pr-4 font-mono text-xs max-w-[180px] truncate">{s.deviceId || "—"}</td>
                     <td className="py-2.5 pr-4">{s.query || "—"}</td>
+                    <td className="py-2.5 pr-4">{s.listingKind || "rent"}{s.hasVideoTour ? " · Video" : ""}</td>
                     <td className="py-2.5 pr-4 text-gray-500">{s.location || "—"}</td>
                     <td className="py-2.5 pr-4">{s.propertyType || "—"}</td>
                     <td className="py-2.5 pr-4">{s.radius ? `${s.radius} km` : "—"}</td>

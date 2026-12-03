@@ -575,6 +575,7 @@ export const adminApi = {
     limit = 20,
     filters: {
       customerId?: string;
+      deviceId?: string;
       query?: string;
       propertyType?: string;
       location?: string;
@@ -597,6 +598,7 @@ export const adminApi = {
         page,
         limit,
         customerId: filters.customerId ?? "",
+        deviceId: filters.deviceId ?? "",
         query: filters.query ?? "",
         propertyType: filters.propertyType ?? "",
         location: filters.location ?? "",
@@ -696,6 +698,175 @@ export const adminApi = {
     apiFetch("/admin/comments", {
       token,
       query: { page, limit, propertyId: propertyId ?? "" },
+    }),
+
+  recommendationSettings: (token: string) =>
+    apiFetch<{
+      weightsJson: string;
+      minScore: number;
+      historyLimit: number;
+      enabled: boolean;
+    }>("/admin/recommendations/settings", { token }),
+
+  updateRecommendationSettings: (
+    token: string,
+    payload: {
+      weightsJson?: string;
+      minScore?: number;
+      historyLimit?: number;
+      enabled?: boolean;
+    },
+  ) =>
+    apiFetch("/admin/recommendations/settings", {
+      method: "PUT",
+      token,
+      body: payload,
+    }),
+
+  recommendationTemplates: (token: string) =>
+    apiFetch<{
+      templates: Array<{
+        key: string;
+        name: string;
+        category: string;
+        description: string;
+        active: boolean;
+        sortOrder: number;
+        payloadJson: string;
+      }>;
+    }>("/admin/recommendations/templates", { token }),
+
+  publicRecommendationTemplates: () =>
+    apiFetch<{ templates: Array<{ key: string; name: string; category?: string; description?: string }> }>(
+      "/recommendations/templates",
+    ),
+
+  saveRecommendationTemplate: (
+    token: string,
+    payload: {
+      key: string;
+      name?: string;
+      category?: string;
+      description?: string;
+      active?: boolean;
+      sortOrder?: number;
+      payloadJson?: string;
+    },
+  ) =>
+    apiFetch("/admin/recommendations/templates", {
+      method: "POST",
+      token,
+      body: payload,
+    }),
+
+  deleteRecommendationTemplate: (token: string, key: string) =>
+    apiFetch(`/admin/recommendations/templates/${encodeURIComponent(key)}`, {
+      method: "DELETE",
+      token,
+    }),
+
+  recommendationProfile: (token: string, deviceId?: string, customerId?: string) =>
+    apiFetch<{
+      deviceId?: string;
+      customerId?: string;
+      templateKey?: string;
+      hasHistory?: boolean;
+      recentRecords?: number;
+      effectiveWeights?: Record<string, number>;
+      minScore?: number;
+      historyLimit?: number;
+    }>("/recommendations/profile", {
+      token,
+      query: { deviceId: deviceId || "", customerId: customerId || "" },
+    }),
+
+  simulateRecommendations: (token: string, payload: Record<string, unknown>) =>
+    apiFetch<{
+      items?: Array<{
+        listingId: string;
+        score: number;
+        breakdown: Record<string, number>;
+        reasons: Array<{ code: string; tone: string; text: string }>;
+        listing: Record<string, unknown>;
+      }>;
+      meta?: { candidates: number; passedHardFilters: number; returned: number; minScore: number };
+    }>("/admin/recommendations/simulate", {
+      method: "POST",
+      token,
+      body: payload,
+    }),
+
+  recentPropertyViews: (
+    token: string,
+    page = 1,
+    limit = 20,
+    filters: { deviceId?: string; customerId?: string; propertyId?: string; source?: string } = {},
+  ) =>
+    apiFetch<{
+      views: Array<{
+        id: string;
+        propertyId: string;
+        title: string;
+        propertyType: string;
+        listingKind: string;
+        location: string;
+        subCounty?: string;
+        district?: string;
+        lat?: number;
+        lng?: number;
+        bedrooms?: number;
+        bathrooms?: number;
+        measurement?: string;
+        areaSqm?: number;
+        price?: number;
+        createdAt: string;
+        customerId?: string;
+        deviceId?: string;
+        source?: string;
+      }>;
+      total: number;
+      page: number;
+      limit: number;
+    }>("/admin/recommendations/views", {
+      token,
+      query: {
+        page,
+        limit,
+        deviceId: filters.deviceId || "",
+        customerId: filters.customerId || "",
+        propertyId: filters.propertyId || "",
+        source: filters.source || "",
+      },
+    }),
+
+  recommendationDeviceProfiles: (
+    token: string,
+    page = 1,
+    limit = 20,
+    filters: { deviceId?: string; customerId?: string; templateKey?: string; linkedOnly?: boolean } = {},
+  ) =>
+    apiFetch<{
+      profiles: Array<{
+        deviceId: string;
+        customerId?: string;
+        templateKey?: string;
+        firstSeenAt?: string;
+        lastSeenAt?: string;
+        linkedAt?: string;
+        viewCount?: number;
+        searchCount?: number;
+      }>;
+      total: number;
+    }>("/admin/recommendations/device-profiles", {
+      token,
+      query: {
+        page,
+        limit,
+        deviceId: filters.deviceId || "",
+        customerId: filters.customerId || "",
+        templateKey: filters.templateKey || "",
+        linkedOnly: filters.linkedOnly ? "true" : "",
+      },
     }),
 };
 
