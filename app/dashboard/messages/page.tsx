@@ -105,14 +105,14 @@ export default function MessagesPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-2">
-        <h2 className="text-lg font-semibold" style={{ color: COLORS.cardBrown }}>
+        <h2 className="text-lg font-semibold text-[var(--zcanopy-card-brown)]">
           Messages
         </h2>
         <span className="relative flex h-2 w-2">
-          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-400 opacity-75" />
+          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-400/30" />
           <span className="relative inline-flex h-2 w-2 rounded-full bg-green-500" />
         </span>
-        <span className="text-xs text-gray-400">Live updates every 15s</span>
+        <span className="text-xs text-[var(--zcanopy-muted)]">Live updates every 15s</span>
       </div>
 
       <Panel title="System Messages">
@@ -121,18 +121,18 @@ export default function MessagesPage() {
         ) : system.error ? (
           <ErrorState message={system.error} />
         ) : (system.data?.messages?.length ?? 0) === 0 ? (
-          <p className="py-6 text-center text-sm text-gray-400">No system messages.</p>
+          <p className="py-6 text-center text-sm text-[var(--zcanopy-muted)]">No system messages.</p>
         ) : (
           <ul className="space-y-2">
             {(system.data?.messages ?? []).map((m: any, i: number) => (
-              <li key={i} className="rounded-xl border border-gray-100 bg-white p-4 shadow-sm transition-colors hover:border-[var(--zcanopy-accent-gold)] hover:shadow-md">
+              <li key={i} className="rounded-xl border border-[var(--zcanopy-border)] bg-[var(--zcanopy-surface)] p-4 shadow-sm transition-colors hover:border-[var(--zcanopy-border-strong)] hover:shadow-[var(--zcanopy-shadow-sm)]">
                 <div className="flex items-center justify-between">
-                  <p className="text-sm font-semibold" style={{ color: COLORS.cardBrown }}>{m.title}</p>
-                  <span className="text-xs text-gray-400">
+                  <p className="text-sm font-semibold text-[var(--zcanopy-card-brown)]">{m.title}</p>
+                  <span className="text-xs text-[var(--zcanopy-muted)]">
                     {m.createdAt ? new Date(m.createdAt).toLocaleString() : ""}
                   </span>
                 </div>
-                <p className="mt-1 text-xs text-gray-500">{m.message}</p>
+                <p className="mt-1 text-xs text-[var(--zcanopy-muted)]">{m.message}</p>
               </li>
             ))}
           </ul>
@@ -140,7 +140,7 @@ export default function MessagesPage() {
       </Panel>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-sm font-semibold text-gray-500 uppercase tracking-wide">Client Messages</h3>
+        <h3 className="text-sm font-semibold text-[var(--zcanopy-muted-strong)] uppercase tracking-wide">Client Messages</h3>
         <div className="flex gap-2">
           {RATING_FILTERS.map((r) => (
             <button
@@ -149,7 +149,7 @@ export default function MessagesPage() {
               className={`rounded-full px-4 py-1.5 text-sm font-medium capitalize transition-all ${
                 ratingFilter === r
                   ? "text-white shadow-md"
-                  : "bg-white text-gray-600 hover:bg-gray-100"
+                  : "bg-[var(--zcanopy-surface)] text-[var(--zcanopy-card-brown)] hover:bg-[var(--zcanopy-surface-hover)] border border-[var(--zcanopy-border)]"
               }`}
               style={ratingFilter === r ? { backgroundColor: COLORS.primary } : {}}
             >
@@ -165,139 +165,139 @@ export default function MessagesPage() {
         ) : clientMessages.error ? (
           <ErrorState message={clientMessages.error} />
         ) : supportMessages.length === 0 ? (
-          <p className="py-6 text-center text-sm text-gray-400">No support messages.</p>
+          <p className="py-6 text-center text-sm text-[var(--zcanopy-muted)]">No support messages.</p>
         ) : (
           <div className="space-y-3">
             <div className="flex items-center gap-2 rounded-xl border border-[var(--zcanopy-border)] bg-[var(--zcanopy-surface)] px-3 py-2">
-              <Search className="h-4 w-4 text-gray-400" />
+              <Search className="h-4 w-4 text-[var(--zcanopy-muted)]" />
               <input
                 value={supportSearch}
                 onChange={(e) => setSupportSearch(e.target.value)}
                 placeholder="Search by sender, subject or body..."
-                className="w-full bg-transparent text-sm outline-none"
+                className="w-full bg-transparent text-sm outline-none text-[var(--zcanopy-card-brown)] placeholder-[var(--zcanopy-muted)]"
               />
             </div>
             <div className="responsive-table-wrap">
               <table className="w-full text-left text-sm">
-                <thead className="text-xs uppercase text-gray-400">
+                <thead className="text-xs uppercase text-[var(--zcanopy-muted-strong)]">
                   <tr>
-                    <th className="py-2 pr-4">From</th>
-                    <th className="py-2 pr-4">Subject</th>
-                    <th className="py-2 pr-4">Message</th>
-                    <th className="py-2 pr-4">Inbox</th>
-                    <th className="py-2 pr-4">Status</th>
-                    <th className="py-2">Received</th>
+                    <th className="py-3 pr-4">From</th>
+                    <th className="py-3 pr-4">Subject</th>
+                    <th className="py-3 pr-4">Message</th>
+                    <th className="py-3 pr-4">Inbox</th>
+                    <th className="py-3 pr-4">Status</th>
+                    <th className="py-3">Received</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100">
+                <tbody className="divide-y divide-[var(--zcanopy-border)]">
                   {supportMessages.map((m: any) => (
                     <tr
                       key={m.id}
-                      className="cursor-pointer align-top transition-colors hover:bg-[#D1A054]/5"
+                      className="cursor-pointer align-top transition-colors hover:bg-white/[0.02]"
                       onClick={() => setSelectedSupportMessage(m)}
                     >
-                      <td className="py-2 pr-4 font-medium">{m.customerEmail || "-"}</td>
-                      <td className="py-2 pr-4 text-gray-700">{m.subject || "-"}</td>
-                      <td className="max-w-md py-2 pr-4 text-gray-600">
+                      <td className="py-3 pr-4 font-medium text-[var(--zcanopy-card-brown)]">{m.customerEmail || "—"}</td>
+                      <td className="py-3 pr-4 text-[var(--zcanopy-muted)]">{m.subject || "—"}</td>
+                      <td className="max-w-md py-3 pr-4 text-[var(--zcanopy-muted)]">
                         <p className="whitespace-pre-wrap break-words">
-                          {m.textContent || m.htmlContent || "-"}
+                          {m.textContent || m.htmlContent || "—"}
                         </p>
                       </td>
-                       <td className="py-2 pr-4 text-gray-500">{m.recipientInbox || "-"}</td>
-                       <td className="py-2 pr-4">
+                       <td className="py-3 pr-4 text-[var(--zcanopy-muted)]">{m.recipientInbox || "—"}</td>
+                       <td className="py-3 pr-4">
                          <span
                            className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${
                              m.status === "new"
-                               ? "bg-[var(--zcanopy-accent-gold)]/20 text-[var(--zcanopy-primary)]"
-                               : "bg-gray-100 text-gray-600"
+                               ? "bg-[var(--zcanopy-accent-gold-subtle)] text-[var(--zcanopy-accent-gold)]"
+                               : "badge-neutral"
                            }`}
                          >
                            {m.status || "new"}
                          </span>
                        </td>
-                       <td className="py-2 text-gray-500">
-                         {m.receivedAt ? new Date(m.receivedAt).toLocaleString() : "-"}
+                       <td className="py-3 text-[var(--zcanopy-muted)]">
+                         {m.receivedAt ? new Date(m.receivedAt).toLocaleString() : "—"}
                        </td>
-                     </tr>
-                   ))}
-                 </tbody>
-               </table>
-             </div>
-             {selectedSupportMessage ? (
-               <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-                 <div className="w-full max-w-2xl rounded-2xl border border-[var(--zcanopy-border)] bg-white p-6 shadow-lg">
-                   <div className="flex items-center justify-between">
-                     <h3 className="text-lg font-semibold text-[var(--zcanopy-card-brown)]">Support Message</h3>
-                     <button
-                       type="button"
-                       onClick={() => setSelectedSupportMessage(null)}
-                       className="rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-200"
-                     >
-                       Close
-                     </button>
-                   </div>
-                   <div className="mt-4 space-y-3 text-sm text-gray-700">
-                     <div>
-                       <p className="text-xs uppercase tracking-wide text-gray-500">From</p>
-                       <p className="mt-1 font-medium">{selectedSupportMessage.customerEmail || "-"}</p>
-                     </div>
-                     <div>
-                       <p className="text-xs uppercase tracking-wide text-gray-500">Subject</p>
-                       <p className="mt-1 font-medium">{selectedSupportMessage.subject || "-"}</p>
-                     </div>
-                     <div>
-                       <p className="text-xs uppercase tracking-wide text-gray-500">Text Content</p>
-                       <p className="mt-1 whitespace-pre-wrap break-words">{selectedSupportMessage.textContent || "-"}</p>
-                     </div>
-                     <div>
-                       <p className="text-xs uppercase tracking-wide text-gray-500">HTML Content</p>
-                       <p className="mt-1 whitespace-pre-wrap break-words">{selectedSupportMessage.htmlContent || "-"}</p>
-                     </div>
-                     <div>
-                       <p className="text-xs uppercase tracking-wide text-gray-500">Recipient Inbox</p>
-                       <p className="mt-1 font-medium">{selectedSupportMessage.recipientInbox || "-"}</p>
-                     </div>
-                     <div className="flex items-center gap-4">
-                       <div>
-                         <p className="text-xs uppercase tracking-wide text-gray-500">Status</p>
-                         <p className="mt-1 font-medium">{selectedSupportMessage.status || "-"}</p>
-                       </div>
-                       <div>
-                         <p className="text-xs uppercase tracking-wide text-gray-500">Received At</p>
-                         <p className="mt-1 font-medium">
-                           {selectedSupportMessage.receivedAt ? new Date(selectedSupportMessage.receivedAt).toLocaleString() : "-"}
-                         </p>
-                       </div>
-                     </div>
-                   </div>
-                 </div>
-               </div>
-             ) : null}
-           </div>
-         )}
-       </Panel>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+              {selectedSupportMessage ? (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+                  <div className="w-full max-w-2xl rounded-2xl border border-[var(--zcanopy-border)] bg-[var(--zcanopy-surface)] p-6 shadow-[var(--zcanopy-shadow-md)]">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-lg font-semibold text-[var(--zcanopy-card-brown)]">Support Message</h3>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedSupportMessage(null)}
+                        className="rounded-full bg-[var(--zcanopy-surface-hover)] px-3 py-1 text-xs font-semibold text-[var(--zcanopy-card-brown)] hover:bg-[var(--zcanopy-border)]"
+                      >
+                        Close
+                      </button>
+                    </div>
+                    <div className="mt-4 space-y-3 text-sm text-[var(--zcanopy-muted)]">
+                      <div>
+                        <p className="text-xs uppercase tracking-wide text-[var(--zcanopy-muted-strong)]">From</p>
+                        <p className="mt-1 font-medium text-[var(--zcanopy-card-brown)]">{selectedSupportMessage.customerEmail || "—"}</p>
+                      </div>
+                      <div>
+                        <p className="text-xs uppercase tracking-wide text-[var(--zcanopy-muted-strong)]">Subject</p>
+                        <p className="mt-1 font-medium text-[var(--zcanopy-card-brown)]">{selectedSupportMessage.subject || "—"}</p>
+                      </div>
+                      <div>
+                        <p className="text-xs uppercase tracking-wide text-[var(--zcanopy-muted-strong)]">Text Content</p>
+                        <p className="mt-1 whitespace-pre-wrap break-words text-[var(--zcanopy-card-brown)]">{selectedSupportMessage.textContent || "—"}</p>
+                      </div>
+                      <div>
+                        <p className="text-xs uppercase tracking-wide text-[var(--zcanopy-muted-strong)]">HTML Content</p>
+                        <p className="mt-1 whitespace-pre-wrap break-words text-[var(--zcanopy-card-brown)]">{selectedSupportMessage.htmlContent || "—"}</p>
+                      </div>
+                      <div>
+                        <p className="text-xs uppercase tracking-wide text-[var(--zcanopy-muted-strong)]">Recipient Inbox</p>
+                        <p className="mt-1 font-medium text-[var(--zcanopy-card-brown)]">{selectedSupportMessage.recipientInbox || "—"}</p>
+                      </div>
+                      <div className="flex items-center gap-4">
+                        <div>
+                          <p className="text-xs uppercase tracking-wide text-[var(--zcanopy-muted-strong)]">Status</p>
+                          <p className="mt-1 font-medium text-[var(--zcanopy-card-brown)]">{selectedSupportMessage.status || "—"}</p>
+                        </div>
+                        <div>
+                          <p className="text-xs uppercase tracking-wide text-[var(--zcanopy-muted-strong)]">Received At</p>
+                          <p className="mt-1 font-medium text-[var(--zcanopy-card-brown)]">
+                            {selectedSupportMessage.receivedAt ? new Date(selectedSupportMessage.receivedAt).toLocaleString() : "—"}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          )}
+        </Panel>
 
       <Panel title={`Property Reviews (${filteredComments.length})`}>
         {comments.loading ? (
           <LoadingState />
         ) : filteredComments.length === 0 ? (
-          <p className="py-6 text-center text-sm text-gray-400">No property reviews.</p>
+          <p className="py-6 text-center text-sm text-[var(--zcanopy-muted)]">No property reviews.</p>
         ) : (
           <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
               <div className="flex items-center gap-2 rounded-xl border border-[var(--zcanopy-border)] bg-[var(--zcanopy-surface)] px-3 py-2">
-                <Search className="h-4 w-4 text-gray-400" />
+                <Search className="h-4 w-4 text-[var(--zcanopy-muted)]" />
                 <input
                   value={commentSearch}
                   onChange={(e) => setCommentSearch(e.target.value)}
                   placeholder="Search comments..."
-                  className="w-full bg-transparent text-sm outline-none"
+                  className="w-full bg-transparent text-sm outline-none text-[var(--zcanopy-card-brown)] placeholder-[var(--zcanopy-muted)]"
                 />
               </div>
               <select
                 value={ratingFilter}
                 onChange={(e) => setRatingFilter(e.target.value as any)}
-                className="rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-[var(--zcanopy-primary)]"
+                className="rounded-xl border border-[var(--zcanopy-border)] bg-[var(--zcanopy-surface)] px-3 py-2 text-sm outline-none focus:border-[var(--zcanopy-accent-gold)] text-[var(--zcanopy-card-brown)]"
               >
                 <option value="all">All ratings</option>
                 <option value="5">5 ★</option>
@@ -309,28 +309,28 @@ export default function MessagesPage() {
             </div>
             <div className="responsive-table-wrap">
               <table className="w-full text-left text-sm">
-                <thead className="text-xs uppercase text-gray-400">
+                <thead className="text-xs uppercase text-[var(--zcanopy-muted-strong)]">
                   <tr>
-                    <th className="py-2 pr-4">Customer</th>
-                    <th className="py-2 pr-4">Phone</th>
-                    <th className="py-2 pr-4">Comment</th>
-                    <th className="py-2 pr-4">Rating</th>
-                    <th className="py-2">Date</th>
+                    <th className="py-3 pr-4">Customer</th>
+                    <th className="py-3 pr-4">Phone</th>
+                    <th className="py-3 pr-4">Comment</th>
+                    <th className="py-3 pr-4">Rating</th>
+                    <th className="py-3">Date</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100">
+                <tbody className="divide-y divide-[var(--zcanopy-border)]">
                   {filteredComments.map((c: any) => (
-                    <tr key={c.id} className="transition-colors hover:bg-[#D1A054]/5">
-                      <td className="py-2 pr-4 font-medium">{c.customerName || "-"}</td>
-                      <td className="py-2 pr-4 text-gray-600">{c.customerPhone || "-"}</td>
-                      <td className="py-2 pr-4 text-gray-700">{c.comment || "-"}</td>
-                      <td className="py-2 pr-4">
-                        <span className="inline-flex rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium">
+                    <tr key={c.id} className="transition-colors hover:bg-white/[0.02]">
+                      <td className="py-3 pr-4 font-medium text-[var(--zcanopy-card-brown)]">{c.customerName || "—"}</td>
+                      <td className="py-3 pr-4 text-[var(--zcanopy-muted)]">{c.customerPhone || "—"}</td>
+                      <td className="py-3 pr-4 text-[var(--zcanopy-card-brown)]">{c.comment || "—"}</td>
+                      <td className="py-3 pr-4">
+                        <span className="inline-flex items-center rounded-full bg-[var(--zcanopy-accent-gold-subtle)] px-2.5 py-0.5 text-[10px] font-medium text-[var(--zcanopy-accent-gold)]">
                           {c.rating ?? 0} / 5
                         </span>
                       </td>
-                      <td className="py-2 text-gray-500">
-                        {c.createdAt ? new Date(c.createdAt).toLocaleString() : "-"}
+                      <td className="py-3 text-[var(--zcanopy-muted)]">
+                        {c.createdAt ? new Date(c.createdAt).toLocaleString() : "—"}
                       </td>
                     </tr>
                   ))}
@@ -345,23 +345,23 @@ export default function MessagesPage() {
         {notifications.loading ? (
           <LoadingState />
         ) : filteredNotifications.length === 0 ? (
-          <p className="py-6 text-center text-sm text-gray-400">No notifications yet.</p>
+          <p className="py-6 text-center text-sm text-[var(--zcanopy-muted)]">No notifications yet.</p>
         ) : (
           <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
               <div className="flex items-center gap-2 rounded-xl border border-[var(--zcanopy-border)] bg-[var(--zcanopy-surface)] px-3 py-2">
-                <Search className="h-4 w-4 text-gray-400" />
+                <Search className="h-4 w-4 text-[var(--zcanopy-muted)]" />
                 <input
                   value={notifSearch}
                   onChange={(e) => setNotifSearch(e.target.value)}
                   placeholder="Search notifications..."
-                  className="w-full bg-transparent text-sm outline-none"
+                  className="w-full bg-transparent text-sm outline-none text-[var(--zcanopy-card-brown)] placeholder-[var(--zcanopy-muted)]"
                 />
               </div>
               <select
                 value={notifType}
                 onChange={(e) => setNotifType(e.target.value)}
-                className="rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-[var(--zcanopy-primary)]"
+                className="rounded-xl border border-[var(--zcanopy-border)] bg-[var(--zcanopy-surface)] px-3 py-2 text-sm outline-none focus:border-[var(--zcanopy-accent-gold)] text-[var(--zcanopy-card-brown)]"
               >
                 <option value="all">All types</option>
                 {notifTypes.map((t) => (
@@ -371,7 +371,7 @@ export default function MessagesPage() {
               <select
                 value={notifChannel}
                 onChange={(e) => setNotifChannel(e.target.value)}
-                className="rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-[var(--zcanopy-primary)]"
+                className="rounded-xl border border-[var(--zcanopy-border)] bg-[var(--zcanopy-surface)] px-3 py-2 text-sm outline-none focus:border-[var(--zcanopy-accent-gold)] text-[var(--zcanopy-card-brown)]"
               >
                 <option value="all">All channels</option>
                 {notifChannels.map((c) => (
@@ -381,30 +381,30 @@ export default function MessagesPage() {
             </div>
             <div className="responsive-table-wrap">
               <table className="w-full text-left text-sm">
-                <thead className="text-xs uppercase text-gray-400">
+                <thead className="text-xs uppercase text-[var(--zcanopy-muted-strong)]">
                   <tr>
-                    <th className="py-2 pr-4">Title</th>
-                    <th className="py-2 pr-4">Type</th>
-                    <th className="py-2 pr-4">Channel</th>
-                    <th className="py-2 pr-4">Recipient</th>
-                    <th className="py-2 pr-4">Status</th>
-                    <th className="py-2">Sent At</th>
+                    <th className="py-3 pr-4">Title</th>
+                    <th className="py-3 pr-4">Type</th>
+                    <th className="py-3 pr-4">Channel</th>
+                    <th className="py-3 pr-4">Recipient</th>
+                    <th className="py-3 pr-4">Status</th>
+                    <th className="py-3">Sent At</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100">
+                <tbody className="divide-y divide-[var(--zcanopy-border)]">
                   {filteredNotifications.map((n: any) => (
-                    <tr key={n.id} className="transition-colors hover:bg-[#D1A054]/5">
-                      <td className="py-2 pr-4 font-medium">{n.title || n.type || "-"}</td>
-                      <td className="py-2 pr-4 text-gray-600">{n.type}</td>
-                      <td className="py-2 pr-4 text-gray-600">{n.channel}</td>
-                      <td className="py-2 pr-4 text-gray-600">{n.recipient || "-"}</td>
-                      <td className="py-2 pr-4">
-                        <span className="inline-flex rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium">
-                          {n.status}
+                    <tr key={n.id} className="transition-colors hover:bg-white/[0.02]">
+                      <td className="py-3 pr-4 font-medium text-[var(--zcanopy-card-brown)] truncate max-w-[200px]">{n.title || n.type || "—"}</td>
+                      <td className="py-3 pr-4 text-[var(--zcanopy-muted)]">{n.type || "—"}</td>
+                      <td className="py-3 pr-4 text-[var(--zcanopy-muted)]">{n.channel || "—"}</td>
+                      <td className="py-3 pr-4 text-[var(--zcanopy-muted)]">{n.recipient || "—"}</td>
+                      <td className="py-3 pr-4">
+                        <span className="inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-medium badge-neutral">
+                          {n.status || "—"}
                         </span>
                       </td>
-                      <td className="py-2 text-gray-500">
-                        {n.createdAt ? new Date(n.createdAt).toLocaleString() : "-"}
+                      <td className="py-3 text-[var(--zcanopy-muted)]">
+                        {n.createdAt ? new Date(n.createdAt).toLocaleString() : "—"}
                       </td>
                     </tr>
                   ))}
@@ -525,7 +525,7 @@ function SendMessageComposer({ brokers, customers, loadingRecipients }: { broker
               setRecipientType(e.target.value as RecipientSelection);
               setSelectedRecipient(null);
             }}
-            className="rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-[var(--zcanopy-primary)]"
+            className="rounded-xl border border-[var(--zcanopy-border)] bg-[var(--zcanopy-surface)] px-3 py-2 text-sm outline-none focus:border-[var(--zcanopy-accent-gold)] text-[var(--zcanopy-card-brown)]"
           >
             <option value="broker">Broker</option>
             <option value="customer">Customer</option>
@@ -540,7 +540,7 @@ function SendMessageComposer({ brokers, customers, loadingRecipients }: { broker
           <select
             value={channel}
             onChange={(e) => setChannel(e.target.value as "email" | "sms")}
-            className="rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-[var(--zcanopy-primary)]"
+            className="rounded-xl border border-[var(--zcanopy-border)] bg-[var(--zcanopy-surface)] px-3 py-2 text-sm outline-none focus:border-[var(--zcanopy-accent-gold)] text-[var(--zcanopy-card-brown)]"
           >
             <option value="email">Email</option>
             <option value="sms">SMS</option>
@@ -548,14 +548,14 @@ function SendMessageComposer({ brokers, customers, loadingRecipients }: { broker
         </div>
 
         {channel === "sms" && (
-          <p className="rounded-xl border border-gray-200 bg-gray-50 p-3 text-xs text-gray-600">
+          <p className="rounded-xl border border-[var(--zcanopy-border)] bg-[var(--zcanopy-surface)] p-3 text-xs text-[var(--zcanopy-muted)]">
             SMS can only be sent to one selected broker or customer at a time. Use email to broadcast
             to many recipients.
           </p>
         )}
 
         {isBroadcast && channel === "email" ? (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+          <div className="rounded-xl border border-[var(--zcanopy-warning-text)] bg-[var(--zcanopy-warning-bg)] p-3 text-xs text-[var(--zcanopy-warning-text)]">
             This queues the message for{" "}
             <strong>{AUDIENCE_LABELS[recipientType as "brokers" | "customers" | "both"]}</strong> via{" "}
             {channel === "email" ? "email" : "SMS (metered by the carrier)"}. There is no
@@ -575,7 +575,7 @@ function SendMessageComposer({ brokers, customers, loadingRecipients }: { broker
           value={subject}
           onChange={(e) => setSubject(e.target.value)}
           placeholder="Subject"
-          className="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-[var(--zcanopy-primary)] transition-colors"
+          className="w-full rounded-xl border border-[var(--zcanopy-border)] bg-[var(--zcanopy-input-bg)] px-3 py-2 text-sm outline-none focus:border-[var(--zcanopy-primary)] transition-colors text-[var(--zcanopy-card-brown)] placeholder-[var(--zcanopy-muted)]"
         />
         <textarea
           required
@@ -583,10 +583,10 @@ function SendMessageComposer({ brokers, customers, loadingRecipients }: { broker
           onChange={(e) => setBody(e.target.value)}
           rows={4}
           placeholder="Message body"
-          className="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-[var(--zcanopy-primary)] transition-colors"
+          className="w-full rounded-xl border border-[var(--zcanopy-border)] bg-[var(--zcanopy-input-bg)] px-3 py-2 text-sm outline-none focus:border-[var(--zcanopy-primary)] transition-colors text-[var(--zcanopy-card-brown)] placeholder-[var(--zcanopy-muted)] resize-y min-h-[110px]"
         />
-        {error ? <p className="text-sm text-red-600">{error}</p> : null}
-        {done ? <p className="text-sm text-green-600">{done}</p> : null}
+        {error ? <p className="text-sm text-[var(--zcanopy-error-text)]">{error}</p> : null}
+        {done ? <p className="text-sm text-[var(--zcanopy-success-text)]">{done}</p> : null}
         <button
           type="submit"
           disabled={submitting || (!isBroadcast && !selectedRecipient)}

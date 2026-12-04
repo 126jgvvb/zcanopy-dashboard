@@ -216,17 +216,21 @@ export function StatCard({
 }) {
   return (
     <div className="relative min-w-0 overflow-hidden rounded-2xl border border-[var(--zcanopy-border)] bg-[var(--zcanopy-surface)] p-4 shadow-[var(--zcanopy-shadow-sm)] transition-shadow duration-200 hover:shadow-[var(--zcanopy-shadow-md)] sm:p-5">
-      <span
-        aria-hidden
-        className="absolute inset-y-0 left-0 w-0.5 bg-[var(--zcanopy-accent-gold)]"
-      />
-      <p className="truncate text-[10px] font-medium uppercase tracking-[0.14em] text-[var(--zcanopy-muted)] sm:text-[11px]">
+      <div className="absolute inset-0 flex items-end justify-between p-4 pointer-events-none">
+        <div className="text-[var(--zcanopy-muted)] opacity-30">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.5" className="h-8 w-8">
+            <path d="M3 3v18h18" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="m19 9-5 5-4-4-3 3" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </div>
+      </div>
+      <p className="relative truncate text-[10px] font-medium uppercase tracking-[0.14em] text-[var(--zcanopy-muted)] sm:text-[11px]">
         {label}
       </p>
-      <p className="mt-2 break-words text-xl font-semibold tracking-tight text-[var(--zcanopy-card-brown)] sm:mt-3 sm:text-2xl">
+      <p className="relative mt-2 break-words text-xl font-semibold tracking-tight text-[var(--zcanopy-card-brown)] tabular-nums sm:mt-3 sm:text-2xl">
         {value}
       </p>
-      {hint ? <p className="mt-0.5 truncate text-[11px] text-[var(--zcanopy-muted)] sm:mt-1 sm:text-xs">{hint}</p> : null}
+      {hint ? <p className="relative mt-0.5 truncate text-[11px] text-[var(--zcanopy-muted)] sm:mt-1 sm:text-xs">{hint}</p> : null}
     </div>
   );
 }

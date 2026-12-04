@@ -72,7 +72,11 @@ export default function DashboardLayout({
             </div>
           </div>
         </header>
-        <main className="min-w-0 flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 [animation:fadeIn_0.35s_ease]">{children}</main>
+        <main className="min-w-0 flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 [animation:fadeIn_0.35s_ease]">
+          <div className="mx-auto max-w-[1440px]">
+            {children}
+          </div>
+        </main>
         <CookieBanner />
       </div>
     </div>

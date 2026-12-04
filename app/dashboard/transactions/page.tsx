@@ -142,7 +142,7 @@ export default function TransactionsPage() {
               className={`rounded-full px-3 py-1.5 text-sm font-medium capitalize transition-all sm:px-4 sm:py-1.5 filter-btn ${
                 status === s
                   ? "text-white shadow-md"
-                  : "bg-white text-gray-600 hover:bg-gray-100"
+                  : "bg-[var(--zcanopy-surface)] text-[var(--zcanopy-card-brown)] hover:bg-[var(--zcanopy-surface-hover)] border border-[var(--zcanopy-border)]"
               }`}
               style={status === s ? { backgroundColor: "var(--zcanopy-primary)" } : {}}
             >
@@ -153,12 +153,12 @@ export default function TransactionsPage() {
       </div>
 
       <div className="flex items-center gap-2 rounded-xl border border-[var(--zcanopy-border)] bg-[var(--zcanopy-surface)] px-3 py-2">
-        <Search className="h-4 w-4 text-gray-400" />
+        <Search className="h-4 w-4 text-[var(--zcanopy-muted)]" />
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search by recipient, reason or ref"
-          className="w-full bg-transparent text-sm outline-none"
+          className="w-full bg-transparent text-sm outline-none text-[var(--zcanopy-card-brown)] placeholder-[var(--zcanopy-muted)]"
         />
       </div>
 
@@ -167,8 +167,8 @@ export default function TransactionsPage() {
           role="status"
           className={`rounded-xl border px-4 py-3 text-sm ${
             actionNotice.tone === "ok"
-              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-              : "border-red-200 bg-red-50 text-red-700"
+              ? "border-[var(--zcanopy-success-text)] bg-[var(--zcanopy-success-bg)] text-[var(--zcanopy-success-text)]"
+              : "border-[var(--zcanopy-error-text)] bg-[var(--zcanopy-error-bg)] text-[var(--zcanopy-error-text)]"
           }`}
         >
           {actionNotice.text}
@@ -181,47 +181,47 @@ export default function TransactionsPage() {
         ) : tx.error ? (
           <ErrorState message={tx.error} />
         ) : filtered.length === 0 ? (
-          <p className="py-8 text-center text-sm text-gray-400">No transactions.</p>
+          <p className="py-8 text-center text-sm text-[var(--zcanopy-muted)]">No transactions.</p>
         ) : (
           <div className="responsive-table-wrap">
             <table className="w-full text-left text-sm">
-              <thead className="text-xs uppercase text-gray-400">
+              <thead className="text-xs uppercase text-[var(--zcanopy-muted-strong)]">
                 <tr>
-                  <th className="py-2 pr-4">Date</th>
-                  <th className="py-2 pr-4">Recipient</th>
-                  <th className="py-2 pr-4">Reason</th>
-                  <th className="py-2 pr-4">Amount</th>
-                  <th className="py-2 pr-4">Status</th>
-                  <th className="py-2">Ref</th>
+                  <th className="py-3 pr-4">Date</th>
+                  <th className="py-3 pr-4">Recipient</th>
+                  <th className="py-3 pr-4">Reason</th>
+                  <th className="py-3 pr-4">Amount</th>
+                  <th className="py-3 pr-4">Status</th>
+                  <th className="py-3">Ref</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100">
+              <tbody className="divide-y divide-[var(--zcanopy-border)]">
                 {filtered.map((t: any) => (
-                  <tr key={t.id} className="hover:bg-[#D1A054]/5 transition-colors">
-                    <td className="py-2.5 pr-4 text-gray-500">
+                  <tr key={t.id} className="transition-colors hover:bg-white/[0.02]">
+                    <td className="py-3 pr-4 text-[var(--zcanopy-muted)]">
                       {t.date ? new Date(t.date).toLocaleDateString() : "—"}
                     </td>
-                    <td className="py-2.5 pr-4 font-medium">{t.recipientName}</td>
-                    <td className="py-2.5 pr-4 text-gray-500">{t.reason}</td>
-                    <td className="py-2.5 pr-4 font-semibold">
+                    <td className="py-3 pr-4 font-medium text-[var(--zcanopy-card-brown)]">{t.recipientName || "—"}</td>
+                    <td className="py-3 pr-4 text-[var(--zcanopy-muted)]">{t.reason || "—"}</td>
+                    <td className="py-3 pr-4 font-semibold text-[var(--zcanopy-card-brown)]">
                       {currency(t.amount)}
                     </td>
-                    <td className="py-2.5 pr-4">
+                    <td className="py-3 pr-4">
                       <span
                         className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${
                           t.status === "SUCCESS"
-                            ? "bg-green-100 text-green-700"
+                            ? "badge-success"
                             : t.status === "PENDING"
-                              ? "bg-amber-100 text-amber-700"
+                              ? "badge-warning"
                               : t.status === REVERSAL_STOPPED
-                                ? "bg-gray-200 text-gray-700"
-                                : "bg-red-100 text-red-700"
+                                ? "badge-neutral"
+                                : "badge-error"
                         }`}
                       >
                         {t.status}
                       </span>
                       {isReversal(t) && failureCountFor(t) > 0 ? (
-                        <p className="mt-1 text-[11px] text-gray-400">
+                        <p className="mt-1 text-[11px] text-[var(--zcanopy-muted)]">
                           failed {failureCountFor(t)}× — every sweep retries it
                         </p>
                       ) : null}
@@ -231,7 +231,7 @@ export default function TransactionsPage() {
                             type="button"
                             onClick={() => resumeRetries(t)}
                             disabled={actionBusy === String(t.transactionCode)}
-                            className="mt-1 inline-flex items-center gap-1 rounded-lg border border-[var(--zcanopy-border)] px-2 py-1 text-[11px] font-medium text-[var(--zcanopy-card-brown)] transition-colors hover:border-[var(--zcanopy-primary)] disabled:opacity-50"
+                            className="mt-1 inline-flex items-center gap-1 rounded-lg border border-[var(--zcanopy-border)] bg-[var(--zcanopy-surface)] px-2 py-1 text-[11px] font-medium text-[var(--zcanopy-card-brown)] transition-colors hover:border-[var(--zcanopy-primary)] hover:bg-[var(--zcanopy-surface-hover)] disabled:opacity-50"
                           >
                             <RotateCcw className="h-3 w-3" />
                             {actionBusy === String(t.transactionCode)
@@ -247,7 +247,7 @@ export default function TransactionsPage() {
                               setActionNotice(null);
                             }}
                             disabled={actionBusy === String(t.transactionCode)}
-                            className="mt-1 inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2 py-1 text-[11px] font-medium text-red-700 transition-colors hover:bg-red-100 disabled:opacity-50"
+                            className="mt-1 inline-flex items-center gap-1 rounded-lg border border-[var(--zcanopy-error-text)] bg-[var(--zcanopy-error-bg)] px-2 py-1 text-[11px] font-medium text-[var(--zcanopy-error-text)] transition-colors hover:bg-[var(--zcanopy-error-bg)]/80 disabled:opacity-50"
                           >
                             <Ban className="h-3 w-3" />
                             Stop retrying
@@ -255,8 +255,8 @@ export default function TransactionsPage() {
                         ) : null
                       ) : null}
                     </td>
-                    <td className="py-2.5 text-xs text-gray-400">
-                      {t.referenceNumber}
+                    <td className="py-3 text-xs text-[var(--zcanopy-muted)]">
+                      {t.referenceNumber || "—"}
                     </td>
                   </tr>
                 ))}
@@ -268,7 +268,7 @@ export default function TransactionsPage() {
 
       {stopTarget ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-[var(--zcanopy-border)] bg-[var(--zcanopy-surface)] p-6 shadow-xl">
+          <div className="w-full max-w-md rounded-2xl border border-[var(--zcanopy-border)] bg-[var(--zcanopy-surface)] p-6 shadow-[var(--zcanopy-shadow-md)]">
             <h3 className="text-lg font-semibold text-[var(--zcanopy-card-brown)]">
               Stop the reversal retries?
             </h3>
@@ -278,7 +278,7 @@ export default function TransactionsPage() {
               disbursement that keeps being rejected. The funds stay held until
               an admin deals with the booking by hand.
             </p>
-            <dl className="mt-3 space-y-1 rounded-xl bg-[var(--zcanopy-table-head)] px-3 py-2 text-xs text-[var(--zcanopy-muted)]">
+            <dl className="mt-3 space-y-1 rounded-xl bg-[var(--zcanopy-surface-elevated)] px-3 py-2 text-xs text-[var(--zcanopy-muted)]">
               <div className="flex justify-between gap-3">
                 <dt>Booking</dt>
                 <dd className="font-medium text-[var(--zcanopy-card-brown)]">
@@ -309,14 +309,14 @@ export default function TransactionsPage() {
               value={stopReason}
               onChange={(e) => setStopReason(e.target.value)}
               placeholder="e.g. the customer's mobile money account is closed"
-              className="mt-1 w-full rounded-xl border border-[var(--zcanopy-border)] bg-white px-3 py-2 text-sm outline-none transition focus:border-[var(--zcanopy-primary)]"
+              className="mt-1 w-full rounded-xl border border-[var(--zcanopy-border)] bg-[var(--zcanopy-input-bg)] px-3 py-2 text-sm outline-none transition focus:border-[var(--zcanopy-primary)] text-[var(--zcanopy-card-brown)] placeholder-[var(--zcanopy-muted)]"
             />
             <div className="mt-5 flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setStopTarget(null)}
                 disabled={actionBusy !== null}
-                className="rounded-xl border border-[var(--zcanopy-border)] px-4 py-2 text-sm font-medium text-[var(--zcanopy-card-brown)] transition-colors hover:border-[var(--zcanopy-primary)] disabled:opacity-50"
+                className="rounded-xl border border-[var(--zcanopy-border)] px-4 py-2 text-sm font-medium text-[var(--zcanopy-card-brown)] transition-colors hover:border-[var(--zcanopy-primary)] hover:bg-[var(--zcanopy-surface-hover)] disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -337,15 +337,15 @@ export default function TransactionsPage() {
         <button
           disabled={page <= 1}
           onClick={() => setPage((p) => Math.max(1, p - 1))}
-          className="hover-gold rounded-lg bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm disabled:opacity-50"
+          className="hover-gold rounded-lg bg-[var(--zcanopy-surface)] px-4 py-2 text-sm font-medium text-[var(--zcanopy-card-brown)] border border-[var(--zcanopy-border)] shadow-sm disabled:opacity-50"
         >
           Previous
         </button>
-        <span className="px-3 py-2 text-sm text-gray-500">Page {page}</span>
+        <span className="px-3 py-2 text-sm text-[var(--zcanopy-muted)]">Page {page}</span>
         <button
           disabled={(tx.data?.transactions?.length ?? 0) < 20}
           onClick={() => setPage((p) => p + 1)}
-          className="hover-gold rounded-lg bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm disabled:opacity-50"
+          className="hover-gold rounded-lg bg-[var(--zcanopy-surface)] px-4 py-2 text-sm font-medium text-[var(--zcanopy-card-brown)] border border-[var(--zcanopy-border)] shadow-sm disabled:opacity-50"
         >
           Next
         </button>
