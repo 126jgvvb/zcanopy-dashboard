@@ -7,6 +7,9 @@ import { MultiSelect } from "@/components/MultiSelect";
 import { adminApi } from "@/lib/api";
 import { COLORS } from "@/lib/theme";
 import {
+  ALERT_LABELS,
+  DEFAULT_ALERT_SETTINGS,
+  type AlertSettings,
   DEFAULT_TEMPLATE_PAYLOAD,
   PROPERTY_TYPES,
   TEMPLATE_GROUP_CATEGORIES,
@@ -16,10 +19,27 @@ import {
   parseWeights,
   withPayloadPropertyTypes,
 } from "@/lib/recommendationDefaults";
-import { Save, Trash2, Plus } from "lucide-react";
+import { Save, Trash2, Plus, Zap, TrendingUp } from "lucide-react";
 
 interface WeightRecord {
   [key: string]: number;
+}
+
+const BOOL_ALERT_KEYS: Array<keyof AlertSettings> = [
+  "customerMatchesEnabled",
+  "includeAnonymousDevices",
+  "demandAlertsEnabled",
+  "dryRun",
+];
+
+function safeParseAlerts(raw: string): AlertSettings | null {
+  try {
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    if (!parsed || typeof parsed !== "object") return null;
+    return { ...DEFAULT_ALERT_SETTINGS, ...(parsed as Partial<AlertSettings>) };
+  } catch {
+    return null;
+  }
 }
 
 const CATEGORY_GROUPINGS = TEMPLATE_GROUP_CATEGORIES as readonly string[];
@@ -29,11 +49,20 @@ export default function RecommendationsAdminPage() {
   const { admin } = useAuth();
   const settingsQuery = useAdminData((token) => adminApi.recommendationSettings(token));
   const templatesQuery = useAdminData((token) => adminApi.recommendationTemplates(token));
+  const gapsQuery = useAdminData((token) => adminApi.demandGaps(token, { limit: 12 }));
+  const funnelQuery = useAdminData((token) => adminApi.funnelSummary(token, { withinDays: 30 }));
+  const matchAlertsQuery = useAdminData((token) => adminApi.matchAlerts(token, { limit: 12 }));
 
   const [weights, setWeights] = useState<WeightRecord>({});
   const [minScore, setMinScore] = useState(40);
   const [historyLimit, setHistoryLimit] = useState(12);
   const [enabled, setEnabled] = useState(true);
+  const [alerts, setAlerts] = useState<AlertSettings>(DEFAULT_ALERT_SETTINGS);
+  const [savingAlerts, setSavingAlerts] = useState(false);
+  const [alertsMessage, setAlertsMessage] = useState<string | null>(null);
+  const [alertsError, setAlertsError] = useState<string | null>(null);
+  const [runningPipeline, setRunningPipeline] = useState(false);
+  const [pipelineSummary, setPipelineSummary] = useState<string | null>(null);
   const [savingSettings, setSavingSettings] = useState(false);
   const [settingsMessage, setSettingsMessage] = useState<string | null>(null);
   const [settingsError, setSettingsError] = useState<string | null>(null);
@@ -58,10 +87,15 @@ export default function RecommendationsAdminPage() {
       minScore?: number;
       historyLimit?: number;
       enabled?: boolean;
+      alertsJson?: string;
     } | undefined;
     if (!data) return;
     setWeights(parseWeights(data.weightsJson));
     setMinScore(Number(data.minScore ?? 40));
+    if (data.alertsJson) {
+      const parsed = safeParseAlerts(data.alertsJson);
+      if (parsed) setAlerts(parsed);
+    }
     setHistoryLimit(Number(data.historyLimit ?? 12));
     setEnabled(data.enabled !== false);
   }, [settingsQuery.data]);
@@ -112,6 +146,37 @@ export default function RecommendationsAdminPage() {
       setSettingsError(err instanceof Error ? err.message : "Failed to save settings.");
     } finally {
       setSavingSettings(false);
+    }
+  };
+
+  const saveAlerts = async () => {
+    setSavingAlerts(true);
+    setAlertsError(null);
+    setAlertsMessage(null);
+    try {
+      await adminApi.updateRecommendationSettings(admin!.token, { alerts });
+      setAlertsMessage("Alert thresholds saved.");
+      settingsQuery.reload();
+    } catch (err) {
+      setAlertsError(err instanceof Error ? err.message : "Failed to save alert thresholds.");
+    } finally {
+      setSavingAlerts(false);
+    }
+  };
+
+  const runPipeline = async () => {
+    setRunningPipeline(true);
+    setAlertsError(null);
+    try {
+      const result = await adminApi.runOpportunityPipeline(admin!.token);
+      setPipelineSummary(result.summaryJson);
+      gapsQuery.reload();
+      funnelQuery.reload();
+      matchAlertsQuery.reload();
+    } catch (err) {
+      setAlertsError(err instanceof Error ? err.message : "Pipeline run failed.");
+    } finally {
+      setRunningPipeline(false);
     }
   };
 
@@ -302,6 +367,273 @@ export default function RecommendationsAdminPage() {
             {savingSettings ? "Saving..." : "Save Settings"}
           </button>
         </div>
+      </Panel>
+
+      <Panel
+        title="Opportunity Alerts"
+        action={
+          <button
+            type="button"
+            onClick={runPipeline}
+            disabled={runningPipeline}
+            className="inline-flex items-center gap-2 rounded-lg border border-[var(--zcanopy-border)] px-3 py-2 text-sm hover:bg-gray-50 disabled:opacity-50"
+          >
+            <Zap className="h-4 w-4" />
+            {runningPipeline ? "Running..." : "Run pipeline now"}
+          </button>
+        }
+      >
+        <p className="-mt-2 mb-4 text-sm text-gray-500">
+          Two automated flows run off this scoring engine: customers who searched, viewed and left without booking get
+          matched listings pushed to their inbox and device; and where searches keep returning weak results, the brokers
+          who already list in that area are told about the demand — always aggregate, never naming the searcher.
+        </p>
+
+        {alertsMessage && (
+          <div className="mb-4 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
+            {alertsMessage}
+          </div>
+        )}
+        {alertsError && (
+          <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
+            {alertsError}
+          </div>
+        )}
+        {pipelineSummary && (
+          <div className="mb-4 rounded-xl border border-[var(--zcanopy-border)] bg-gray-950 p-3 font-mono text-xs text-green-100">
+            {pipelineSummary}
+          </div>
+        )}
+
+        <div className="grid gap-6 lg:grid-cols-2">
+          <section>
+            <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-gray-800">
+              <TrendingUp className="h-4 w-4" style={{ color: COLORS.primary }} />
+              Customer match alerts
+            </h3>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {(["customerMatchesEnabled", "includeAnonymousDevices"] as Array<keyof AlertSettings>).map((key) => (
+                <label key={key} className="flex items-start gap-2 text-sm text-gray-700">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(alerts[key])}
+                    onChange={(e) => setAlerts((prev) => ({ ...prev, [key]: e.target.checked }))}
+                    className="mt-0.5"
+                  />
+                  {ALERT_LABELS[key]}
+                </label>
+              ))}
+              {(["dropOffAfterMinutes", "demandMaxAgeHours", "matchMinScore", "matchLimitPerAlert", "maxAlertsPerCustomerPerDay", "alertCooldownMinutes", "dedupeDays"] as Array<keyof AlertSettings>)
+                .filter((key) => !BOOL_ALERT_KEYS.includes(key))
+                .map((key) => (
+                  <NumberField
+                    key={key}
+                    label={ALERT_LABELS[key]}
+                    value={alerts[key] as number}
+                    onChange={(value) => setAlerts((prev) => ({ ...prev, [key]: value }))}
+                  />
+                ))}
+            </div>
+          </section>
+
+          <section>
+            <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-gray-800">
+              <TrendingUp className="h-4 w-4" style={{ color: COLORS.primary }} />
+              Broker demand alerts
+            </h3>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="flex items-start gap-2 text-sm text-gray-700 sm:col-span-2">
+                <input
+                  type="checkbox"
+                  checked={Boolean(alerts.demandAlertsEnabled)}
+                  onChange={(e) => setAlerts((prev) => ({ ...prev, demandAlertsEnabled: e.target.checked }))}
+                  className="mt-0.5"
+                />
+                {ALERT_LABELS.demandAlertsEnabled}
+              </label>
+              <NumberField
+                label={ALERT_LABELS.weakScoreThreshold}
+                hint="N: results scoring below this count as a poor match"
+                value={alerts.weakScoreThreshold}
+                onChange={(value) => setAlerts((prev) => ({ ...prev, weakScoreThreshold: value }))}
+              />
+              <NumberField
+                label={ALERT_LABELS.weakRatio}
+                hint="0-1 — share below N that makes a 'soft' gap"
+                step={0.05}
+                value={alerts.weakRatio}
+                onChange={(value) => setAlerts((prev) => ({ ...prev, weakRatio: value }))}
+              />
+              {(["minSearchesPerGap", "gapWindowDays", "minTypeSimilarity", "priceTolerancePct", "minBrokerRating", "minBrokerProperties", "maxBrokersPerGap", "brokerCooldownDays", "auditBatchSize"] as Array<keyof AlertSettings>).map((key) => (
+                <NumberField
+                  key={key}
+                  label={ALERT_LABELS[key]}
+                  step={key === "minTypeSimilarity" || key === "minBrokerRating" ? 0.1 : 1}
+                  value={alerts[key] as number}
+                  onChange={(value) => setAlerts((prev) => ({ ...prev, [key]: value }))}
+                />
+              ))}
+              <label className="flex items-start gap-2 text-sm text-gray-700 sm:col-span-2">
+                <input
+                  type="checkbox"
+                  checked={Boolean(alerts.dryRun)}
+                  onChange={(e) => setAlerts((prev) => ({ ...prev, dryRun: e.target.checked }))}
+                  className="mt-0.5"
+                />
+                {ALERT_LABELS.dryRun}
+              </label>
+            </div>
+          </section>
+        </div>
+
+        <div className="mt-5 flex justify-end">
+          <button
+            type="button"
+            onClick={saveAlerts}
+            disabled={savingAlerts}
+            className="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white shadow-md hover:opacity-90 disabled:opacity-50"
+            style={{ backgroundColor: COLORS.primary }}
+          >
+            <Save className="h-4 w-4" />
+            {savingAlerts ? "Saving..." : "Save Thresholds"}
+          </button>
+        </div>
+      </Panel>
+
+      <Panel
+        title="Unmet Demand Gaps"
+        action={
+          <button
+            type="button"
+            onClick={() => gapsQuery.reload()}
+            className="rounded-lg border border-[var(--zcanopy-border)] px-3 py-2 text-sm text-gray-600 hover:bg-gray-50"
+          >
+            Reload
+          </button>
+        }
+      >
+        {funnelQuery.data?.stages?.length ? (
+          <div className="mb-4 flex flex-wrap gap-2">
+            {funnelQuery.data.stages.map((stage) => (
+              <span
+                key={stage.stage}
+                className="rounded-full border border-[var(--zcanopy-border)] bg-gray-50 px-3 py-1 text-xs text-gray-600"
+              >
+                {stage.stage.replace(/_/g, " ")}
+                <span className="ml-1 font-semibold text-gray-900">{stage.sessions}</span>
+              </span>
+            ))}
+          </div>
+        ) : null}
+
+        {!gapsQuery.data?.gaps?.length ? (
+          <div className="rounded-xl border border-dashed border-[var(--zcanopy-border)] px-4 py-8 text-center text-sm text-gray-500">
+            No gaps yet. The pipeline audits searches every few minutes — use Run pipeline now to force a pass.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="text-xs uppercase tracking-wide text-gray-500">
+                <tr>
+                  <th className="py-2 pr-4">Area</th>
+                  <th className="py-2 pr-4">Category</th>
+                  <th className="py-2 pr-4">Severity</th>
+                  <th className="py-2 pr-4">Searchers</th>
+                  <th className="py-2 pr-4">Searches</th>
+                  <th className="py-2 pr-4">Best score</th>
+                  <th className="py-2 pr-4">Weak share</th>
+                  <th className="py-2 pr-4">Status</th>
+                  <th className="py-2">Brokers told</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {gapsQuery.data.gaps.map((gap) => (
+                  <tr key={gap.id}>
+                    <td className="py-2 pr-4 font-medium text-gray-900">
+                      {gap.areaLabel || gap.district || "—"}
+                      <span className="ml-1 text-xs text-gray-400">{gap.listingKind}</span>
+                    </td>
+                    <td className="py-2 pr-4 text-gray-700">{gap.propertyType || "any"}</td>
+                    <td className="py-2 pr-4">
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-xs ${
+                          gap.severity === "hard" ? "bg-red-50 text-red-700" : "bg-amber-50 text-amber-700"
+                        }`}
+                      >
+                        {gap.severity}
+                      </span>
+                    </td>
+                    <td className="py-2 pr-4 tabular-nums text-gray-700">{gap.deviceCount}</td>
+                    <td className="py-2 pr-4 tabular-nums text-gray-700">{gap.searchCount}</td>
+                    <td className="py-2 pr-4 tabular-nums text-gray-700">{gap.bestScore.toFixed(0)}</td>
+                    <td className="py-2 pr-4 tabular-nums text-gray-700">{Math.round(gap.weakRatio * 100)}%</td>
+                    <td className="py-2 pr-4 text-gray-600">{gap.status}</td>
+                    <td className="py-2 tabular-nums text-gray-600">{gap.notifiedBrokerCount}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Panel>
+
+      <Panel
+        title="Customer Match Alerts"
+        action={
+          <button
+            type="button"
+            onClick={() => matchAlertsQuery.reload()}
+            className="rounded-lg border border-[var(--zcanopy-border)] px-3 py-2 text-sm text-gray-600 hover:bg-gray-50"
+          >
+            Reload
+          </button>
+        }
+      >
+        {!matchAlertsQuery.data?.alerts?.length ? (
+          <div className="rounded-xl border border-dashed border-[var(--zcanopy-border)] px-4 py-8 text-center text-sm text-gray-500">
+            Nothing queued yet. Alerts appear here after a visitor searches, views listings and leaves without booking.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="text-xs uppercase tracking-wide text-gray-500">
+                <tr>
+                  <th className="py-2 pr-4">Who</th>
+                  <th className="py-2 pr-4">Property</th>
+                  <th className="py-2 pr-4">Score</th>
+                  <th className="py-2 pr-4">Status</th>
+                  <th className="py-2">Sent</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {matchAlertsQuery.data.alerts.map((alert) => (
+                  <tr key={alert.id}>
+                    <td className="py-2 pr-4 font-mono text-xs text-gray-500">{alert.identityKey}</td>
+                    <td className="py-2 pr-4 text-gray-800">{alert.propertyTitle || alert.propertyId}</td>
+                    <td className="py-2 pr-4 tabular-nums text-gray-700">{alert.score.toFixed(0)}</td>
+                    <td className="py-2 pr-4">
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-xs ${
+                          alert.status === "sent"
+                            ? "bg-green-50 text-green-700"
+                            : alert.status === "failed"
+                              ? "bg-red-50 text-red-700"
+                              : "bg-gray-100 text-gray-600"
+                        }`}
+                      >
+                        {alert.status}
+                        {alert.attemptCount > 1 ? ` x${alert.attemptCount}` : ""}
+                      </span>
+                    </td>
+                    <td className="py-2 text-xs text-gray-500">
+                      {alert.dispatchedAt ? new Date(alert.dispatchedAt).toLocaleString() : "—"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </Panel>
 
       <Panel
@@ -499,5 +831,33 @@ export default function RecommendationsAdminPage() {
         </div>
       </Panel>
     </div>
+  );
+}
+
+function NumberField({
+  label,
+  value,
+  onChange,
+  hint,
+  step = 1,
+}: {
+  label: string;
+  value: number;
+  onChange: (value: number) => void;
+  hint?: string;
+  step?: number;
+}) {
+  return (
+    <label className="text-sm">
+      <span className="mb-1 block font-medium text-gray-700">{label}</span>
+      <input
+        type="number"
+        step={step}
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="w-full rounded-xl border border-[var(--zcanopy-border)] bg-white px-3 py-2 outline-none focus:border-[var(--zcanopy-primary)]"
+      />
+      {hint ? <span className="mt-1 block text-xs text-gray-400">{hint}</span> : null}
+    </label>
   );
 }

@@ -706,6 +706,7 @@ export const adminApi = {
       minScore: number;
       historyLimit: number;
       enabled: boolean;
+      alertsJson?: string;
     }>("/admin/recommendations/settings", { token }),
 
   updateRecommendationSettings: (
@@ -715,12 +716,102 @@ export const adminApi = {
       minScore?: number;
       historyLimit?: number;
       enabled?: boolean;
+      alerts?: object;
     },
   ) =>
     apiFetch("/admin/recommendations/settings", {
       method: "PUT",
       token,
       body: payload,
+    }),
+
+  demandGaps: (
+    token: string,
+    query?: Record<string, string | number | undefined>,
+  ) =>
+    apiFetch<{
+      gaps: Array<{
+        id: number;
+        areaKey: string;
+        areaLabel: string;
+        subCounty: string;
+        district: string;
+        propertyType: string;
+        listingKind: string;
+        minPrice: number;
+        maxPrice: number;
+        severity: string;
+        searchCount: number;
+        deviceCount: number;
+        bestScore: number;
+        medianScore: number;
+        weakRatio: number;
+        demandScore: number;
+        status: string;
+        alertCount: number;
+        notifiedBrokerCount: number;
+        lastSeenAt: string;
+        alertedAt: string;
+      }>;
+      total: number;
+      page: number;
+      limit: number;
+    }>("/admin/recommendations/demand-gaps", { token, query }),
+
+  opportunityAlerts: (
+    token: string,
+    query?: Record<string, string | number | undefined>,
+  ) =>
+    apiFetch<{
+      alerts: Array<{
+        id: string;
+        demandGapId: number;
+        brokerCode: string;
+        brokerName: string;
+        severity: string;
+        areaLabel: string;
+        propertyType: string;
+        demandCount: number;
+        matchingInventoryCount: number;
+        fitScore: number;
+        status: string;
+        createdAt: string;
+        dispatchedAt: string;
+        lastError: string;
+      }>;
+      total: number;
+    }>("/admin/recommendations/opportunity-alerts", { token, query }),
+
+  matchAlerts: (
+    token: string,
+    query?: Record<string, string | number | undefined>,
+  ) =>
+    apiFetch<{
+      alerts: Array<{
+        id: string;
+        identityKey: string;
+        propertyId: string;
+        propertyTitle: string;
+        score: number;
+        status: string;
+        attemptCount: number;
+        createdAt: string;
+        dispatchedAt: string;
+      }>;
+      total: number;
+    }>("/admin/recommendations/match-alerts", { token, query }),
+
+  funnelSummary: (token: string, query?: Record<string, string | number | undefined>) =>
+    apiFetch<{ withinDays: number; stages: Array<{ stage: string; sessions: number }> }>(
+      "/admin/recommendations/funnel-summary",
+      { token, query },
+    ),
+
+  runOpportunityPipeline: (token: string) =>
+    apiFetch<{ success: boolean; summaryJson: string }>("/admin/recommendations/run-pipeline", {
+      method: "POST",
+      token,
+      body: {},
     }),
 
   recommendationTemplates: (token: string) =>

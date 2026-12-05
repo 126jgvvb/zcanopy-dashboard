@@ -79,6 +79,82 @@ export const DEFAULT_WEIGHTS: Record<string, number> = {
   personalization: 0.05,
 };
 
+export interface AlertSettings {
+  customerMatchesEnabled: boolean;
+  dropOffAfterMinutes: number;
+  demandMaxAgeHours: number;
+  matchMinScore: number;
+  matchLimitPerAlert: number;
+  maxAlertsPerCustomerPerDay: number;
+  alertCooldownMinutes: number;
+  dedupeDays: number;
+  includeAnonymousDevices: boolean;
+  demandAlertsEnabled: boolean;
+  weakScoreThreshold: number;
+  weakRatio: number;
+  minSearchesPerGap: number;
+  gapWindowDays: number;
+  minTypeSimilarity: number;
+  priceTolerancePct: number;
+  minBrokerRating: number;
+  minBrokerProperties: number;
+  maxBrokersPerGap: number;
+  brokerCooldownDays: number;
+  auditBatchSize: number;
+  dryRun: boolean;
+}
+
+/** Mirrors DEFAULT_ALERT_SETTINGS in apps/property/src/app/matching/settings.service.ts */
+export const DEFAULT_ALERT_SETTINGS: AlertSettings = {
+  customerMatchesEnabled: true,
+  dropOffAfterMinutes: 45,
+  demandMaxAgeHours: 72,
+  matchMinScore: 65,
+  matchLimitPerAlert: 3,
+  maxAlertsPerCustomerPerDay: 3,
+  alertCooldownMinutes: 360,
+  dedupeDays: 14,
+  includeAnonymousDevices: true,
+  demandAlertsEnabled: true,
+  weakScoreThreshold: 50,
+  weakRatio: 0.6,
+  minSearchesPerGap: 5,
+  gapWindowDays: 7,
+  minTypeSimilarity: 0.6,
+  priceTolerancePct: 15,
+  minBrokerRating: 3.5,
+  minBrokerProperties: 1,
+  maxBrokersPerGap: 25,
+  brokerCooldownDays: 7,
+  auditBatchSize: 40,
+  dryRun: false,
+};
+
+export const ALERT_LABELS: Record<keyof AlertSettings, string> = {
+  customerMatchesEnabled: "Send match alerts to customers",
+  dropOffAfterMinutes: "Alert after idle (minutes)",
+  demandMaxAgeHours: "Treat demand as fresh for (hours)",
+  matchMinScore: "Minimum match score to alert (0-100)",
+  matchLimitPerAlert: "Properties per alert",
+  maxAlertsPerCustomerPerDay: "Max alerts per customer / 24h",
+  alertCooldownMinutes: "Cooldown between alerts (minutes)",
+  dedupeDays: "Never re-alert same property for (days)",
+  includeAnonymousDevices: "Include anonymous devices",
+  demandAlertsEnabled: "Send demand alerts to brokers",
+  weakScoreThreshold: "Weak result score threshold (N)",
+  weakRatio: "Soft gap: share of results below N",
+  minSearchesPerGap: "Min distinct searchers per gap",
+  gapWindowDays: "Aggregation window (days)",
+  minTypeSimilarity: "Min category similarity for broker",
+  priceTolerancePct: "Price band tolerance (%)",
+  minBrokerRating: "Min broker rating (0-5)",
+  minBrokerProperties: "Min active listings in area",
+  maxBrokersPerGap: "Max brokers alerted per gap",
+  brokerCooldownDays: "Re-alert same gap after (days)",
+  auditBatchSize: "Searches audited per run",
+  dryRun: "Dry run (compute, do not send)",
+};
+
 export const DEFAULT_TEMPLATE_PAYLOAD = `{
   "listingType": "rent",
   "propertyTypes": [],
