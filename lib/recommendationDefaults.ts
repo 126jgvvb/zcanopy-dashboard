@@ -28,6 +28,15 @@ export const PROPERTY_TYPES = [
   "Land",
 ] as const;
 
+export const TEMPLATE_GROUP_CATEGORIES = [
+  "general",
+  "Rooms",
+  "Houses",
+  "Apartments",
+  "Commercial",
+  "Land",
+] as const;
+
 export const AMENITY_OPTIONS = [
   "parking",
   "security",
@@ -102,5 +111,36 @@ export function parseWeights(value: string | undefined | null): Record<string, n
       const parsedNumber = Number(item);
       return [key, Number.isFinite(parsedNumber) ? parsedNumber : 0];
     }),
+  );
+}
+
+export function parseTemplatePayload(payloadJson: string | undefined | null): Record<string, unknown> | null {
+  if (!payloadJson || !payloadJson.trim()) {
+    return JSON.parse(DEFAULT_TEMPLATE_PAYLOAD) as Record<string, unknown>;
+  }
+  try {
+    const parsed = JSON.parse(payloadJson);
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function payloadPropertyTypes(payloadJson: string | undefined | null): string[] {
+  const value = parseTemplatePayload(payloadJson)?.propertyTypes;
+  if (!Array.isArray(value)) return [];
+  return value.filter((item): item is string => typeof item === "string");
+}
+
+export function withPayloadPropertyTypes(payloadJson: string | undefined | null, types: string[]): string | null {
+  const parsed = parseTemplatePayload(payloadJson);
+  if (!parsed) return null;
+  return JSON.stringify({ ...parsed, propertyTypes: sortPropertyTypes(types) }, null, 2);
+}
+
+export function sortPropertyTypes(types: readonly string[]): string[] {
+  const rank: Map<string, number> = new Map(PROPERTY_TYPES.map((type, index) => [type, index] as const));
+  return [...types].sort(
+    (a, b) => (rank.get(a) ?? Number.MAX_SAFE_INTEGER) - (rank.get(b) ?? Number.MAX_SAFE_INTEGER) || a.localeCompare(b),
   );
 }

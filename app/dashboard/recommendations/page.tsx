@@ -3,14 +3,27 @@
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import { ErrorState, LoadingState, Panel, useAdminData } from "@/components/ui";
+import { MultiSelect } from "@/components/MultiSelect";
 import { adminApi } from "@/lib/api";
 import { COLORS } from "@/lib/theme";
-import { DEFAULT_TEMPLATE_PAYLOAD, WEIGHT_LABELS, parseWeights } from "@/lib/recommendationDefaults";
+import {
+  DEFAULT_TEMPLATE_PAYLOAD,
+  PROPERTY_TYPES,
+  TEMPLATE_GROUP_CATEGORIES,
+  WEIGHT_LABELS,
+  parseTemplatePayload,
+  payloadPropertyTypes,
+  parseWeights,
+  withPayloadPropertyTypes,
+} from "@/lib/recommendationDefaults";
 import { Save, Trash2, Plus } from "lucide-react";
 
 interface WeightRecord {
   [key: string]: number;
 }
+
+const CATEGORY_GROUPINGS = TEMPLATE_GROUP_CATEGORIES as readonly string[];
+const CATEGORY_PROPERTY_TYPES = PROPERTY_TYPES as readonly string[];
 
 export default function RecommendationsAdminPage() {
   const { admin } = useAuth();
@@ -62,6 +75,25 @@ export default function RecommendationsAdminPage() {
     () => Object.values(weights).reduce((sum, value) => sum + Number(value || 0), 0),
     [weights],
   );
+
+  const selectedPropertyTypes = useMemo(() => payloadPropertyTypes(templateForm.payloadJson), [templateForm.payloadJson]);
+
+  const payloadIsValid = useMemo(
+    () => !templateForm.payloadJson.trim() || parseTemplatePayload(templateForm.payloadJson) !== null,
+    [templateForm.payloadJson],
+  );
+
+  const customTemplateCategory = useMemo(() => {
+    const current = templateForm.category.trim();
+    if (!current) return null;
+    return CATEGORY_GROUPINGS.includes(current) || CATEGORY_PROPERTY_TYPES.includes(current) ? null : current;
+  }, [templateForm.category]);
+
+  const updatePropertyTypes = (types: string[]) => {
+    const nextPayload = withPayloadPropertyTypes(templateForm.payloadJson, types);
+    if (nextPayload === null) return;
+    setTemplateForm((prev) => ({ ...prev, payloadJson: nextPayload }));
+  };
 
   const saveSettings = async () => {
     setSavingSettings(true);
@@ -124,7 +156,11 @@ export default function RecommendationsAdminPage() {
     setTemplateError(null);
     setTemplateMessage(null);
     try {
-      JSON.parse(templateForm.payloadJson);
+      try {
+        JSON.parse(templateForm.payloadJson);
+      } catch {
+        throw new Error("Payload JSON is not valid JSON.");
+      }
       if (!templateForm.key.trim()) {
         throw new Error("Template key is required.");
       }
@@ -132,6 +168,7 @@ export default function RecommendationsAdminPage() {
         ...templateForm,
         key: templateForm.key.trim().toLowerCase(),
         name: templateForm.name.trim() || templateForm.key.trim().toLowerCase(),
+        category: templateForm.category.trim() || "general",
       });
       setTemplateMessage("Template saved.");
       setEditingKey(templateForm.key.trim().toLowerCase());
@@ -364,11 +401,29 @@ export default function RecommendationsAdminPage() {
               </label>
               <label className="text-sm">
                 <span className="mb-1 block font-medium text-gray-700">Category</span>
-                <input
-                  value={templateForm.category}
+                <select
+                  value={templateForm.category || "general"}
                   onChange={(e) => setTemplateForm((prev) => ({ ...prev, category: e.target.value }))}
-                  className="w-full rounded-xl border border-[var(--zcanopy-border)] px-3 py-2 outline-none focus:border-[var(--zcanopy-primary)]"
-                />
+                  className="w-full rounded-xl border border-[var(--zcanopy-border)] bg-white px-3 py-2 outline-none focus:border-[var(--zcanopy-primary)]"
+                >
+                  {customTemplateCategory && (
+                    <option value={customTemplateCategory}>{customTemplateCategory} (custom)</option>
+                  )}
+                  <optgroup label="Groupings">
+                    {CATEGORY_GROUPINGS.map((option) => (
+                      <option key={option} value={option}>
+                        {option}
+                      </option>
+                    ))}
+                  </optgroup>
+                  <optgroup label="Property categories">
+                    {CATEGORY_PROPERTY_TYPES.map((option) => (
+                      <option key={option} value={option}>
+                        {option}
+                      </option>
+                    ))}
+                  </optgroup>
+                </select>
               </label>
               <label className="text-sm">
                 <span className="mb-1 block font-medium text-gray-700">Sort order</span>
@@ -379,6 +434,23 @@ export default function RecommendationsAdminPage() {
                   className="w-full rounded-xl border border-[var(--zcanopy-border)] px-3 py-2 outline-none focus:border-[var(--zcanopy-primary)]"
                 />
               </label>
+            </div>
+
+            <div className="mt-3">
+              <span className="mb-1 block text-sm font-medium text-gray-700">Property types</span>
+              <MultiSelect
+                value={selectedPropertyTypes}
+                onChange={updatePropertyTypes}
+                options={CATEGORY_PROPERTY_TYPES}
+                placeholder="No filter — all property categories"
+                searchPlaceholder="Search property categories..."
+                disabled={!payloadIsValid}
+              />
+              <p className="mt-1 text-xs text-gray-500">
+                {payloadIsValid
+                  ? "Included in the template payload. Leave empty to match every category."
+                  : "Fix the Payload JSON below to edit property types here."}
+              </p>
             </div>
 
             <label className="mt-3 block text-sm">
