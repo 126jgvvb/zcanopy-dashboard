@@ -1,7 +1,7 @@
  
 "use client";
 
-import { useState } from "react";
+import { useState, Fragment } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import {
   useAdminData,
@@ -329,14 +329,14 @@ export default function LandlordVerificationsPage() {
                   <th className="py-2">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100">
-                {rows.map((v: any) => {
-                  const isExpanded = expanded === v.id;
-                  const instrumentValue = instrumentInputs[v.id] ?? v.instrumentNumber ?? "";
-                  const pendingRow = v.status !== "approved";
-                  return (
-                    <>
-                      <tr key={v.id} className="transition-colors hover:bg-[#D1A054]/5">
+                  <tbody className="divide-y divide-gray-100">
+                    {rows.map((v: any) => {
+                      const isExpanded = expanded === v.id;
+                      const instrumentValue = instrumentInputs[v.id] ?? v.instrumentNumber ?? "";
+                      const pendingRow = v.status !== "approved";
+                      return (
+                        <Fragment key={v.id}>
+                          <tr className="transition-colors hover:bg-[#D1A054]/5">
                         <td className="py-3 pr-4">
                           <div className="flex items-center gap-3">
                             <div
@@ -739,7 +739,7 @@ export default function LandlordVerificationsPage() {
                           </td>
                         </tr>
                       ) : null}
-                    </>
+                    </Fragment>
                   );
                 })}
               </tbody>

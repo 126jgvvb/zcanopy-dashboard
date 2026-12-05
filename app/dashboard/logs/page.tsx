@@ -25,6 +25,17 @@ export default function LogsPage() {
     return l.message?.toLowerCase().includes(query);
   });
 
+  const getLevelBadge = (level: string) => {
+    const base = "mt-0.5 rounded px-1.5 py-0.5 font-semibold uppercase";
+    const variants: Record<string, string> = {
+      error: "badge-error",
+      warn: "badge-warning",
+      info: "badge-info",
+      debug: "badge-neutral",
+    };
+    return `${base} ${variants[level] || variants.debug}`;
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -38,7 +49,7 @@ export default function LogsPage() {
               setLevel(e.target.value as typeof LEVELS[number]);
               setPage(1);
             }}
-            className="rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm"
+            className="rounded-xl border border-[var(--zcanopy-border)] bg-[var(--zcanopy-surface)] px-3 py-2 text-sm outline-none focus:border-[var(--zcanopy-accent-gold)] text-[var(--zcanopy-card-brown)]"
           >
             {LEVELS.map((lv) => (
               <option key={lv} value={lv}>
@@ -53,18 +64,18 @@ export default function LogsPage() {
               setPage(1);
             }}
             placeholder="Service filter"
-            className="rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm outline-none"
+            className="rounded-xl border border-[var(--zcanopy-border)] bg-[var(--zcanopy-input-bg)] px-3 py-2 text-sm outline-none focus:border-[var(--zcanopy-accent-gold)] text-[var(--zcanopy-card-brown)] placeholder-[var(--zcanopy-muted)]"
           />
         </div>
       </div>
 
       <div className="flex items-center gap-2 rounded-xl border border-[var(--zcanopy-border)] bg-[var(--zcanopy-surface)] px-3 py-2">
-        <Search className="h-4 w-4 text-gray-400" />
+        <Search className="h-4 w-4 text-[var(--zcanopy-muted)]" />
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search log messages"
-          className="w-full bg-transparent text-sm outline-none"
+          className="w-full bg-transparent text-sm outline-none text-[var(--zcanopy-card-brown)] placeholder-[var(--zcanopy-muted)]"
         />
       </div>
 
@@ -74,30 +85,22 @@ export default function LogsPage() {
         ) : logs.error ? (
           <ErrorState message={logs.error} />
         ) : filtered.length === 0 ? (
-          <p className="py-8 text-center text-sm text-gray-400">No logs found.</p>
+          <p className="py-8 text-center text-sm text-[var(--zcanopy-muted)]">No logs found.</p>
         ) : (
           <ul className="space-y-2 font-mono text-xs">
             {filtered.map((l: any) => (
               <li
                 key={l.id}
-                className="flex items-start gap-3 rounded-lg bg-gray-50 p-3"
+                className="flex items-start gap-3 rounded-lg bg-[var(--zcanopy-surface-elevated)] p-3 border border-[var(--zcanopy-border)]"
               >
-                <span
-                  className={`mt-0.5 rounded px-1.5 py-0.5 font-semibold uppercase ${
-                    l.level === "error"
-                      ? "bg-red-100 text-red-700"
-                      : l.level === "warn"
-                        ? "bg-amber-100 text-amber-700"
-                        : "bg-gray-200 text-gray-600"
-                  }`}
-                >
+                <span className={getLevelBadge(l.level)}>
                   {l.level}
                 </span>
                 <div className="flex-1">
-                  <p className="text-gray-700">{l.message}</p>
-                  <p className="text-gray-400">
-                    {l.service} ·{" "}
-                    {l.timestamp ? new Date(l.timestamp).toLocaleString() : ""}
+                  <p className="text-[var(--zcanopy-card-brown)]">{l.message}</p>
+                  <p className="text-[var(--zcanopy-muted)]">
+                    {l.service || "—"} ·{" "}
+                    {l.timestamp ? new Date(l.timestamp).toLocaleString() : "—"}
                   </p>
                 </div>
               </li>
@@ -110,15 +113,15 @@ export default function LogsPage() {
         <button
           disabled={page <= 1}
           onClick={() => setPage((p) => Math.max(1, p - 1))}
-          className="hover-gold rounded-lg bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm disabled:opacity-50"
+          className="hover-gold rounded-lg bg-[var(--zcanopy-surface)] px-4 py-2 text-sm font-medium text-[var(--zcanopy-card-brown)] border border-[var(--zcanopy-border)] shadow-sm disabled:opacity-50"
         >
           Previous
         </button>
-        <span className="px-3 py-2 text-sm text-gray-500">Page {page}</span>
+        <span className="px-3 py-2 text-sm text-[var(--zcanopy-muted)]">Page {page}</span>
         <button
           disabled={(logs.data?.logs?.length ?? 0) < 25}
           onClick={() => setPage((p) => p + 1)}
-          className="hover-gold rounded-lg bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm disabled:opacity-50"
+          className="hover-gold rounded-lg bg-[var(--zcanopy-surface)] px-4 py-2 text-sm font-medium text-[var(--zcanopy-card-brown)] border border-[var(--zcanopy-border)] shadow-sm disabled:opacity-50"
         >
           Next
         </button>
