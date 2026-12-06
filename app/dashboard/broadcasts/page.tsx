@@ -56,6 +56,10 @@ export default function BroadcastsPage() {
   const [deepLink, setDeepLink] = useState("");
   const [imageUrl, setImageUrl] = useState("");
   const [dryRun, setDryRun] = useState(false);
+  // Sends are delivered inline by default. This only matters for very large
+  // audiences, where the HTTP request would outlive the platform's timeout.
+  const [background, setBackground] = useState(false);
+  const [results, setResults] = useState<Array<{ recipientKey: string; name: string; status: string; error: string; channels: Record<string, { ok: boolean; detail?: string }> }>>([]);
   const [customers, setCustomers] = useState<RecipientOption[]>([]);
   const [brokers, setBrokers] = useState<RecipientOption[]>([]);
   const [pickedCustomers, setPickedCustomers] = useState<RecipientOption[]>([]);
@@ -162,6 +166,7 @@ export default function BroadcastsPage() {
     if (!dryRun && !window.confirm(`Send "${title}" to ${label} via ${channels.join(", ")}?`)) return;
 
     setSubmitting(true);
+    setResults([]);
     try {
       const result = await adminApi.createBroadcast(admin!.token, {
         title: title.trim(),
@@ -172,6 +177,7 @@ export default function BroadcastsPage() {
         imageUrl: imageUrl.trim(),
         deepLink: deepLink.trim(),
         dryRun,
+        async: background,
         targets:
           audience === "individuals"
             ? {
@@ -180,19 +186,37 @@ export default function BroadcastsPage() {
               }
             : {},
       });
-      setNotice(
-        dryRun
-          ? `Dry run queued for ${result.recipients} recipient(s) — nothing was sent.`
-          : `Broadcast queued: ${result.recipients} recipient(s) queued on ${JSON.parse(result.channelsJson).join(", ")}.`,
-      );
-      if (!dryRun) {
-        setTitle("");
-        setBody("");
-        setOpenId(result.broadcastId);
+
+      let items: typeof results = [];
+      try {
+        items = JSON.parse(result.itemsJson || "[]");
+      } catch {
+        items = [];
       }
+      setResults(items);
+
+      const channelList = JSON.parse(result.channelsJson || "[]").join(", ");
+      if (dryRun) {
+        setNotice(`Dry run: ${result.recipients} recipient(s) matched. Nothing was sent.`);
+      } else if (result.asyncMode) {
+        setNotice(
+          `Queued ${result.recipients} recipient(s) on ${channelList} for background delivery — open the ledger below to watch progress.`,
+        );
+      } else {
+        const failures = result.partial + result.failed;
+        setNotice(
+          `Delivered to ${result.delivered} of ${result.recipients} recipient(s) on ${channelList}` +
+            (failures ? ` — ${result.partial} partial, ${result.failed} failed. See the per-recipient detail below for why.` : "."),
+        );
+        if (!failures) {
+          setTitle("");
+          setBody("");
+        }
+      }
+      setOpenId(result.broadcastId);
       history.reload();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to queue the broadcast.");
+      setError(err instanceof Error ? err.message : "Failed to send the broadcast.");
     } finally {
       setSubmitting(false);
     }
@@ -405,6 +429,12 @@ export default function BroadcastsPage() {
               </label>
             </div>
 
+            {!dryRun && !background ? (
+              <p className="text-xs text-gray-500">
+                Delivered while you wait: each recipient is sent on every selected channel and the per-channel outcome
+                is listed below the moment it finishes.
+              </p>
+            ) : null}
             {notice ? (
               <div className="rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">{notice}</div>
             ) : null}
@@ -417,6 +447,14 @@ export default function BroadcastsPage() {
                 <input type="checkbox" checked={dryRun} onChange={(event) => setDryRun(event.target.checked)} />
                 Dry run (resolve recipients, send nothing)
               </label>
+              <label className="flex items-center gap-2 text-sm text-gray-600">
+                <input
+                  type="checkbox"
+                  checked={background}
+                  onChange={(event) => setBackground(event.target.checked)}
+                />
+                Background for large audiences
+              </label>
               <button
                 type="submit"
                 disabled={submitting}
@@ -428,6 +466,51 @@ export default function BroadcastsPage() {
               </button>
             </div>
           </form>
+        </Panel>
+      ) : null}
+
+      {results.length > 0 ? (
+        <Panel title="Delivery results">
+          <div className="max-h-[26rem] space-y-1.5 overflow-y-auto">
+            {results.map((item, index) => (
+              <div
+                key={`${item.recipientKey}-${index}`}
+                className="flex flex-wrap items-center gap-2 rounded-lg border border-[var(--zcanopy-border)] px-3 py-2 text-xs"
+              >
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[11px] ${
+                    item.status === "sent"
+                      ? "bg-green-50 text-green-700"
+                      : item.status === "partial"
+                        ? "bg-amber-50 text-amber-700"
+                        : item.status === "would-send"
+                          ? "bg-[#D1A054]/15 text-[#85621D]"
+                          : "bg-red-50 text-red-700"
+                  }`}
+                >
+                  {item.status}
+                </span>
+                <span className="font-medium text-gray-800">{item.name || item.recipientKey}</span>
+                <span className="font-mono text-[11px] text-gray-400">{item.recipientKey}</span>
+                {Object.entries(item.channels ?? {}).map(([channel, outcome]) => (
+                  <span
+                    key={channel}
+                    title={outcome.detail || ""}
+                    className={`rounded-full px-2 py-0.5 text-[11px] ${
+                      outcome.ok ? "bg-green-50 text-green-700" : "bg-red-50 text-red-700"
+                    }`}
+                  >
+                    {channel} {outcome.ok ? "ok" : "✕"}
+                  </span>
+                ))}
+                {item.error ? (
+                  <span className="ml-auto max-w-[22rem] truncate text-[11px] text-red-600" title={item.error}>
+                    {item.error}
+                  </span>
+                ) : null}
+              </div>
+            ))}
+          </div>
         </Panel>
       ) : null}
 

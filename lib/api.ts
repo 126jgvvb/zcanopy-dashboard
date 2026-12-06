@@ -741,12 +741,21 @@ export const adminApi = {
       imageUrl?: string;
       deepLink?: string;
       dryRun?: boolean;
+      async?: boolean;
     },
   ) =>
-    apiFetch<{ success: boolean; broadcastId: string; recipients: number; channelsJson: string }>(
-      "/admin/notifications/broadcast",
-      { method: "POST", token, body: payload },
-    ),
+    apiFetch<{
+      success: boolean;
+      broadcastId: string;
+      recipients: number;
+      channelsJson: string;
+      delivered: number;
+      partial: number;
+      failed: number;
+      skipped: number;
+      asyncMode: boolean;
+      itemsJson: string;
+    }>("/admin/notifications/broadcast", { method: "POST", token, body: payload }),
 
   broadcasts: (token: string, query?: Record<string, string | number | undefined>) =>
     apiFetch<{
