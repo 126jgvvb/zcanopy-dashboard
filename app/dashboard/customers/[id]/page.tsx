@@ -12,7 +12,23 @@ import {
 } from "@/components/ui";
 import { adminApi, formatDate } from "@/lib/api";
 import { COLORS, can } from "@/lib/theme";
-import { ArrowLeft, Download, Eye, CreditCard, FileText, Calendar, Heart, FileType } from "lucide-react";
+import {
+  ArrowLeft,
+  Download,
+  Eye,
+  CreditCard,
+  FileText,
+  Calendar,
+  Heart,
+  FileType,
+  Activity as ActivityIcon,
+  Smartphone,
+  Sparkles,
+  ChevronRight,
+  Bell,
+  Search as SearchIcon,
+  Home as HomeIcon,
+} from "lucide-react";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 
@@ -21,7 +37,13 @@ export default function CustomerDetailPage() {
   const router = useRouter();
   const { admin } = useAuth();
   const customerId = params.id as string;
-  const [activeTab, setActiveTab] = useState<"overview" | "transactions" | "invoices" | "bookings" | "favorites">("overview");
+  const [activeTab, setActiveTab] = useState<
+    "overview" | "transactions" | "invoices" | "bookings" | "favorites" | "activity"
+  >("overview");
+  const [activity, setActivity] = useState<ActivityGraph | null>(null);
+  const [activityLoading, setActivityLoading] = useState(false);
+  const [activityError, setActivityError] = useState<string | null>(null);
+  const [openDevice, setOpenDevice] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
   const [pdfGenerating, setPdfGenerating] = useState(false);
 
@@ -30,6 +52,22 @@ export default function CustomerDetailPage() {
   const invoices = useAdminData((token) => adminApi.customerInvoices(token, customerId, 1, 50));
   const bookings = useAdminData((token) => adminApi.customerBookings(token, customerId, 1, 50));
   const favorites = useAdminData((token) => adminApi.customerFavorites(token, customerId, 1, 50));
+
+  // The activity graph joins four tables across two services, so it is fetched
+  // when the tab is first opened instead of on every page load.
+  const loadActivity = async () => {
+    if (activity || activityLoading) return;
+    setActivityLoading(true);
+    setActivityError(null);
+    try {
+      const data = await adminApi.customerActivity(admin!.token, customerId, { perSection: 200 });
+      setActivity(data as ActivityGraph);
+    } catch (err) {
+      setActivityError(err instanceof Error ? err.message : "Failed to load activity");
+    } finally {
+      setActivityLoading(false);
+    }
+  };
 
   const canManage = can(admin?.role, "manage_customers");
 
@@ -322,10 +360,14 @@ autoTable(doc, {
             { id: "invoices", label: "Invoices", icon: FileText },
             { id: "bookings", label: "Bookings", icon: Calendar },
             { id: "favorites", label: "Favorites", icon: Heart },
+            { id: "activity", label: "Activity & Devices", icon: ActivityIcon },
           ] as const).map((tab) => (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
+              onClick={() => {
+                setActiveTab(tab.id);
+                if (tab.id === "activity") void loadActivity();
+              }}
               className={`flex items-center gap-1.5 rounded-t-xl px-4 py-2.5 text-sm font-medium transition-all border-b-2 ${
                 activeTab === tab.id
                   ? "border-[var(--zcanopy-accent-gold)] text-[var(--zcanopy-card-brown)]"
@@ -400,6 +442,22 @@ autoTable(doc, {
             <BookingTable rows={bookings.data?.bookings ?? []} />
           )}
         </Panel>
+      )}
+
+      {activeTab === "activity" && (
+        <ActivityPanel
+          data={activity}
+          loading={activityLoading}
+          error={activityError}
+          customerId={customerId}
+          customerName={`${c.firstName ?? ""} ${c.lastName ?? ""}`.trim()}
+          openDevice={openDevice}
+          onToggleDevice={(deviceId) => setOpenDevice((current) => (current === deviceId ? null : deviceId))}
+          onReload={() => {
+            setActivity(null);
+            void loadActivity();
+          }}
+        />
       )}
 
       {activeTab === "favorites" && (
@@ -678,6 +736,491 @@ function FavoriteTable({
           ))}
         </tbody>
       </table>
+    </div>
+  );
+}
+
+type ActivityGraph = {
+  customerId: string;
+  totalsJson: string;
+  devices: Array<{
+    deviceId: string;
+    firstSeenAt: string;
+    lastSeenAt: string;
+    linkedAt: string;
+    templateKey: string;
+    sessionCount: number;
+    searchCount: number;
+    viewCount: number;
+    eventCount: number;
+    convertedSessions: number;
+    stagesJson: string;
+    hasPush: boolean;
+    activePushTokens: number;
+    pushPlatformsJson: string;
+  }>;
+  sessions: Array<{
+    id: string;
+    deviceId: string;
+    stageReached: string;
+    searchCount: number;
+    clickCount: number;
+    viewCount: number;
+    contactCount: number;
+    converted: boolean;
+    bookingPropertyId: string;
+    intentJson: string;
+    area: string;
+    city: string;
+    startedAt: string;
+    lastSeenAt: string;
+  }>;
+  searches: Array<{
+    id: string;
+    deviceId: string;
+    sessionId: string;
+    query: string;
+    location: string;
+    propertyType: string;
+    listingKind: string;
+    subCounty: string;
+    district: string;
+    minPrice: number;
+    maxPrice: number;
+    resultCount: number;
+    bestScore: number;
+    weakRatio: number;
+    gapSeverity: string;
+    createdAt: string;
+  }>;
+  views: Array<{
+    id: string;
+    deviceId: string;
+    propertyId: string;
+    title: string;
+    propertyType: string;
+    location: string;
+    price: number;
+    source: string;
+    createdAt: string;
+  }>;
+  events: Array<{
+    id: string;
+    sessionId: string;
+    deviceId: string;
+    stage: string;
+    propertyId: string;
+    score: number;
+    rank: number;
+    metadataJson: string;
+    createdAt: string;
+  }>;
+  pushDevices: Array<{
+    deviceId: string;
+    platform: string;
+    tokenPrefix: string;
+    isActive: boolean;
+    lastUsedAt: string;
+  }>;
+  unlinkedDeviceIds: string[];
+};
+
+const STAGE_LABELS: Record<string, string> = {
+  session_start: "Opened",
+  search: "Searched",
+  result_click: "Clicked",
+  details_view: "Viewed",
+  favorite: "Saved",
+  contact: "Contacted",
+  booking_started: "Checkout",
+  booking_completed: "Booked",
+};
+
+function parseJsonArray<T>(raw: string | undefined): T[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as T[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function parseJsonObject<T>(raw: string | undefined): T {
+  if (!raw) return {} as T;
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? (parsed as T) : ({} as T);
+  } catch {
+    return {} as T;
+  }
+}
+
+function whenMissing(value: string | undefined): string {
+  return value ? new Date(value).toLocaleString() : "—";
+}
+
+function priceBand(min: number, max: number): string {
+  const fmt = (value: number) => `${Math.round(value / 1000)}k`;
+  if (min && max) return `${fmt(min)}–${fmt(max)}`;
+  if (max) return `≤ ${fmt(max)}`;
+  if (min) return `≥ ${fmt(min)}`;
+  return "any price";
+}
+
+function ActivityPanel({
+  data,
+  loading,
+  error,
+  customerId,
+  customerName,
+  openDevice,
+  onToggleDevice,
+  onReload,
+}: {
+  data: ActivityGraph | null;
+  loading: boolean;
+  error: string | null;
+  customerId: string;
+  customerName: string;
+  openDevice: string | null;
+  onToggleDevice: (deviceId: string) => void;
+  onReload: () => void;
+}) {
+  const router = useRouter();
+  if (loading) return <LoadingState label="Loading activity graph" />;
+  if (error) return <ErrorState message={error} />;
+  if (!data) {
+    return (
+      <Panel title="Activity & Devices">
+        <p className="text-sm text-gray-500">No data loaded yet.</p>
+      </Panel>
+    );
+  }
+
+  const totals = parseJsonObject<Record<string, number>>(data.totalsJson);
+  const devices = data.devices ?? [];
+  const timeline = (data.events ?? [])
+    .filter((event) => !openDevice || event.deviceId === openDevice)
+    .slice(0, 60);
+
+  return (
+    <>
+      <Panel
+        title="Activity link tree"
+        action={
+          <div className="flex gap-2">
+            <button
+              onClick={onReload}
+              className="rounded-lg border border-[var(--zcanopy-border)] px-3 py-2 text-sm text-gray-600 hover:bg-gray-50"
+            >
+              Refresh
+            </button>
+            <button
+              onClick={() =>
+                router.push(`/dashboard/recommendation-lab?customerId=${encodeURIComponent(customerId)}&personalize=1`)
+              }
+              className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-white hover:opacity-90"
+              style={{ backgroundColor: COLORS.primary }}
+            >
+              <Sparkles className="h-4 w-4" />
+              Simulate for customer
+            </button>
+          </div>
+        }
+      >
+        <div className="mb-4 flex flex-wrap gap-2 text-xs">
+          {Object.entries({
+            Devices: totals.devices ?? devices.length,
+            Sessions: totals.sessions ?? 0,
+            Searches: totals.searches ?? 0,
+            Views: totals.views ?? 0,
+            Events: totals.events ?? 0,
+            Booked: totals.converted ?? 0,
+          }).map(([label, value]) => (
+            <span key={label} className="rounded-full border border-[var(--zcanopy-border)] bg-gray-50 px-3 py-1 text-gray-600">
+              {label} <span className="font-semibold text-gray-900">{value}</span>
+            </span>
+          ))}
+        </div>
+
+        {/* Root node */}
+        <div className="rounded-xl border border-[var(--zcanopy-border)] bg-[var(--zcanopy-surface)] p-4">
+          <div className="flex items-center gap-3">
+            <div
+              className="flex h-9 w-9 items-center justify-center rounded-full text-sm font-bold text-white"
+              style={{ backgroundColor: COLORS.primary }}
+            >
+              {customerName.charAt(0).toUpperCase() || "?"}
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-gray-900">{customerName || `Customer ${customerId}`}</p>
+              <p className="font-mono text-xs text-gray-500">customer:{customerId}</p>
+            </div>
+          </div>
+
+          {/* Device branches */}
+          <div className="mt-4 space-y-2 border-l-2 border-dashed border-[var(--zcanopy-border)] pl-4">
+            {devices.length === 0 && (
+              <p className="text-sm text-gray-500">
+                No devices linked yet — this account has no recorded browsing activity.
+              </p>
+            )}
+            {devices.map((device) => {
+              const stages = parseJsonObject<Record<string, number>>(device.stagesJson);
+              const platforms = parseJsonArray<string>(device.pushPlatformsJson);
+              const isOpen = openDevice === device.deviceId;
+              return (
+                <div key={device.deviceId} className="relative">
+                  {/* connector into the branch */}
+                  <span className="absolute -left-4 top-6 h-px w-4 border-t border-dashed border-[var(--zcanopy-border)]" />
+                  <button
+                    onClick={() => onToggleDevice(device.deviceId)}
+                    className={`w-full rounded-xl border p-3 text-left transition ${
+                      isOpen
+                        ? "border-[var(--zcanopy-accent-gold)] bg-[#D1A054]/5"
+                        : "border-[var(--zcanopy-border)] hover:bg-gray-50"
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <Smartphone className="h-4 w-4 shrink-0 text-gray-400" />
+                          <span className="truncate font-mono text-xs text-gray-700">{device.deviceId}</span>
+                          {device.hasPush ? (
+                            <span
+                              className="inline-flex items-center gap-1 rounded-full bg-[#D1A054]/15 px-2 py-0.5 text-[11px] text-[#85621D]"
+                              title={`${device.activePushTokens} active push token(s): ${platforms.join(", ") || "unknown platform"}`}
+                            >
+                              <Bell className="h-3 w-3" />
+                              reachable
+                            </span>
+                          ) : (
+                            <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] text-gray-500">no push</span>
+                          )}
+                          {device.convertedSessions > 0 && (
+                            <span className="rounded-full bg-green-50 px-2 py-0.5 text-[11px] font-medium text-green-700">
+                              booked {device.convertedSessions}
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-gray-500">
+                          <span>{device.sessionCount} sessions</span>
+                          <span>{device.searchCount} searches</span>
+                          <span>{device.viewCount} views</span>
+                          <span>{device.eventCount} events</span>
+                          {device.templateKey && <span>persona: {device.templateKey}</span>}
+                          <span>last seen {whenMissing(device.lastSeenAt)}</span>
+                        </p>
+                        {Object.keys(stages).length > 0 && (
+                          <p className="mt-2 flex flex-wrap gap-1">
+                            {Object.entries(stages).map(([stage, count]) => (
+                              <span
+                                key={stage}
+                                className="rounded-full border border-[var(--zcanopy-border)] px-2 py-0.5 text-[11px] text-gray-600"
+                              >
+                                {STAGE_LABELS[stage] ?? stage} {count}
+                              </span>
+                            ))}
+                          </p>
+                        )}
+                      </div>
+                      <ChevronRight className={`h-4 w-4 shrink-0 text-gray-400 transition ${isOpen ? "rotate-90" : ""}`} />
+                    </div>
+                  </button>
+
+                  {isOpen && (
+                    <DeviceDrilldown
+                      device={device}
+                      data={data}
+                      customerId={customerId}
+                    />
+                  )}
+                </div>
+              );
+            })}
+            {(data.unlinkedDeviceIds?.length ?? 0) > 0 && (
+              <p className="text-xs text-gray-400">
+                Push registrations with no linked activity: {data.unlinkedDeviceIds.join(", ")}
+              </p>
+            )}
+          </div>
+        </div>
+      </Panel>
+
+      <Panel
+        title={openDevice ? `Timeline — device ${openDevice.slice(0, 14)}…` : "Timeline — all devices"}
+        action={
+          openDevice ? (
+            <button onClick={() => onToggleDevice(openDevice)} className="text-sm text-gray-500 hover:text-gray-800">
+              Clear filter
+            </button>
+          ) : null
+        }
+      >
+        {timeline.length === 0 ? (
+          <p className="py-6 text-center text-sm text-gray-500">
+            No funnel events recorded yet. Events start accumulating once the app build with session tracking ships.
+          </p>
+        ) : (
+          <ol className="space-y-1">
+            {timeline.map((event) => (
+              <li key={event.id} className="flex items-center gap-3 rounded-lg px-2 py-1.5 text-sm hover:bg-gray-50">
+                <span className="w-24 shrink-0 text-xs text-gray-400">{new Date(event.createdAt).toLocaleString()}</span>
+                <span className="inline-flex w-28 shrink-0 items-center gap-1.5 text-xs font-medium text-gray-700">
+                  <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: COLORS.primary }} />
+                  {STAGE_LABELS[event.stage] ?? event.stage}
+                </span>
+                <span className="truncate text-gray-600">
+                  {event.propertyId ? (
+                    <button
+                      onClick={() => router.push(`/dashboard/properties/${encodeURIComponent(event.propertyId)}`)}
+                      className="text-[var(--zcanopy-card-brown)] underline-offset-2 hover:underline"
+                    >
+                      {data.views.find((view) => view.propertyId === event.propertyId)?.title ?? event.propertyId}
+                    </button>
+                  ) : (
+                    "—"
+                  )}
+                </span>
+                {event.score > 0 && (
+                  <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] tabular-nums text-gray-600">
+                    {Math.round(event.score)}/100
+                  </span>
+                )}
+                <span className="ml-auto shrink-0 font-mono text-[11px] text-gray-400">{event.deviceId.slice(0, 8)}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </Panel>
+    </>
+  );
+}
+
+function DeviceDrilldown({
+  device,
+  data,
+  customerId,
+}: {
+  device: NonNullable<ActivityGraph["devices"][number]>;
+  data: ActivityGraph;
+  customerId: string;
+}) {
+  const router = useRouter();
+  const sessions = (data.sessions ?? []).filter((session) => session.deviceId === device.deviceId).slice(0, 6);
+  const searches = (data.searches ?? []).filter((search) => search.deviceId === device.deviceId).slice(0, 6);
+  const views = (data.views ?? []).filter((view) => view.deviceId === device.deviceId).slice(0, 6);
+
+  return (
+    <div className="mt-2 space-y-3 rounded-xl border border-[var(--zcanopy-border)] bg-gray-50/60 p-3">
+      <div className="flex flex-wrap gap-2">
+        <button
+          onClick={() =>
+            router.push(
+              `/dashboard/recommendation-lab?customerId=${encodeURIComponent(customerId)}&deviceId=${encodeURIComponent(
+                device.deviceId,
+              )}&personalize=1`,
+            )
+          }
+          className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-white hover:opacity-90"
+          style={{ backgroundColor: COLORS.primary }}
+        >
+          <Sparkles className="h-3.5 w-3.5" />
+          Run recommendation simulator on this device
+        </button>
+        <button
+          onClick={() => router.push(`/dashboard/broadcasts?customer=${encodeURIComponent(customerId)}`)}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--zcanopy-border)] bg-white px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-50"
+        >
+          <Bell className="h-3.5 w-3.5" />
+          Notify this customer
+        </button>
+      </div>
+
+      {sessions.length > 0 && (
+        <div>
+          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-gray-500">Sessions</p>
+          <div className="space-y-1.5">
+            {sessions.map((session) => {
+              const intent = parseJsonObject<{ propertyType?: string; area?: string; maxPrice?: number; minPrice?: number }>(
+                session.intentJson,
+              );
+              return (
+                <div key={session.id} className="rounded-lg border border-[var(--zcanopy-border)] bg-white px-3 py-2 text-xs">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-medium text-gray-800">{STAGE_LABELS[session.stageReached] ?? session.stageReached}</span>
+                    {session.converted && (
+                      <span className="rounded-full bg-green-50 px-2 py-0.5 text-[11px] text-green-700">booked</span>
+                    )}
+                    <span className="text-gray-400">{new Date(session.lastSeenAt).toLocaleString()}</span>
+                    <span className="ml-auto text-gray-500">
+                      {session.searchCount}s · {session.clickCount}c · {session.viewCount}v · {session.contactCount}contact
+                    </span>
+                  </div>
+                  {(intent.propertyType || intent.area) && (
+                    <p className="mt-1 text-gray-500">
+                      wanted {intent.propertyType || "any category"}
+                      {intent.area ? ` near ${intent.area}` : ""} at {priceBand(intent.minPrice ?? 0, intent.maxPrice ?? 0)}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {searches.length > 0 && (
+        <div>
+          <p className="mb-1.5 flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-gray-500">
+            <SearchIcon className="h-3 w-3" /> Searches
+          </p>
+          <div className="space-y-1.5">
+            {searches.map((search) => (
+              <div key={search.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-[var(--zcanopy-border)] bg-white px-3 py-2 text-xs">
+                <span className="font-medium text-gray-800">{search.propertyType || search.query || "any"}</span>
+                <span className="text-gray-500">{search.subCounty || search.location || search.district || "anywhere"}</span>
+                <span className="text-gray-400">{priceBand(search.minPrice, search.maxPrice)}</span>
+                <span className="ml-auto text-gray-500">{search.resultCount} results</span>
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[11px] ${
+                    search.bestScore >= 65 ? "bg-green-50 text-green-700" : search.bestScore > 0 ? "bg-amber-50 text-amber-700" : "bg-red-50 text-red-700"
+                  }`}
+                  title="Best recommendation score among the results this search returned"
+                >
+                  best {Math.round(search.bestScore)}
+                </span>
+                {search.gapSeverity && (
+                  <span className="rounded-full bg-red-50 px-2 py-0.5 text-[11px] text-red-700">{search.gapSeverity} gap</span>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {views.length > 0 && (
+        <div>
+          <p className="mb-1.5 flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-gray-500">
+            <HomeIcon className="h-3 w-3" /> Properties opened
+          </p>
+          <div className="space-y-1.5">
+            {views.map((view) => (
+              <button
+                key={view.id}
+                onClick={() => router.push(`/dashboard/properties/${encodeURIComponent(view.propertyId)}`)}
+                className="flex w-full items-center gap-2 rounded-lg border border-[var(--zcanopy-border)] bg-white px-3 py-2 text-left text-xs hover:bg-gray-50"
+              >
+                <span className="truncate font-medium text-gray-800">{view.title || view.propertyId}</span>
+                <span className="text-gray-500">{view.location}</span>
+                <span className="ml-auto shrink-0 text-gray-400">{view.source}</span>
+                <ChevronRight className="h-3.5 w-3.5 shrink-0 text-gray-400" />
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

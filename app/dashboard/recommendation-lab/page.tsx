@@ -111,6 +111,29 @@ export default function RecommendationLabPage() {
     setMinScore(Number(data.minScore ?? 40));
   }, [settingsQuery.data]);
 
+  // Prefill from the customer drill-down, e.g.
+  // /dashboard/recommendation-lab?customerId=482913&deviceId=...&run=1
+  // Read off window.location (not useSearchParams) so this static page keeps
+  // prerendering instead of needing a Suspense boundary.
+  const [prefilled, setPrefilled] = useState(false);
+  const [pendingRun, setPendingRun] = useState(false);
+  useEffect(() => {
+    if (prefilled || typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const nextCustomer = (params.get("customerId") ?? "").trim();
+    const nextDevice = (params.get("deviceId") ?? "").trim();
+    if (!nextCustomer && !nextDevice) {
+      setPrefilled(true);
+      return;
+    }
+    if (nextCustomer) setCustomerId(nextCustomer);
+    if (nextDevice) setDeviceId(nextDevice);
+    if (params.get("personalize") === "1") setPersonalize(true);
+    if (params.get("templateKey")) setTemplateKey(params.get("templateKey")!.trim());
+    if (params.get("run") === "1") setPendingRun(true);
+    setPrefilled(true);
+  }, [prefilled]);
+
   const templates = templatesQuery.data?.templates ?? [];
   const effectiveLimit = Math.max(1, Math.min(50, Number(limit || 10)));
   const results = useMemo(() => result?.items ?? [], [result]);
@@ -164,7 +187,7 @@ export default function RecommendationLabPage() {
     };
   };
 
-  const runSimulation = async () => {
+  const runSimulation = async (): Promise<void> => {
     setRunning(true);
     setError(null);
     try {
@@ -180,6 +203,15 @@ export default function RecommendationLabPage() {
       setRunning(false);
     }
   };
+
+  // The drill-down can ask for an immediate run (?run=1); fire it once the
+  // prefilled identity has committed.
+  useEffect(() => {
+    if (!pendingRun) return;
+    setPendingRun(false);
+    void runSimulation();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingRun, customerId, deviceId]);
 
   const resetToDefaults = () => {
     settingsQuery.reload();
@@ -234,7 +266,7 @@ export default function RecommendationLabPage() {
           </button>
           <button
             type="button"
-            onClick={runSimulation}
+            onClick={() => void runSimulation()}
             disabled={running}
             className="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-white shadow-md hover:opacity-90 disabled:opacity-50"
             style={{ backgroundColor: COLORS.primary }}

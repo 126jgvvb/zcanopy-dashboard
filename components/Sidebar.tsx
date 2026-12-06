@@ -13,6 +13,7 @@ import {
   Wallet,
   FileText,
   Mail,
+  Megaphone,
   UserCog,
   Gauge,
   PanelBottomOpen,
@@ -65,6 +66,7 @@ const NAV_SECTIONS: NavSection[] = [
     items: [
       { href: "/dashboard/properties", label: "Properties", capability: "manage_brokers", icon: <Home className="h-4 w-4" /> },
       { href: "/dashboard/messages", label: "Messages", capability: "manage_messages", icon: <Mail className="h-4 w-4" /> },
+      { href: "/dashboard/broadcasts", label: "Broadcasts", capability: "manage_messages", icon: <Megaphone className="h-4 w-4" /> },
       { href: "/dashboard/comments", label: "Reviews", capability: "view_dashboard", icon: <MessageSquare className="h-4 w-4" /> },
       { href: "/dashboard/searches", label: "Searches", capability: "view_dashboard", icon: <History className="h-4 w-4" /> },
       { href: "/dashboard/recommendations", label: "Recommendations", capability: "manage_recommendations", icon: <Sparkles className="h-4 w-4" /> },

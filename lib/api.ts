@@ -643,6 +643,192 @@ export const adminApi = {
   customerBookings: (token: string, customerId: string, page = 1, limit = 10) =>
     apiFetch(`/admin/customers/${customerId}/bookings`, { token, query: { page, limit }}),
 
+  customerActivity: (token: string, customerId: string, query?: Record<string, string | number | undefined>) =>
+    apiFetch<{
+      customerId: string;
+      totalsJson: string;
+      devices: Array<{
+        deviceId: string;
+        firstSeenAt: string;
+        lastSeenAt: string;
+        linkedAt: string;
+        templateKey: string;
+        sessionCount: number;
+        searchCount: number;
+        viewCount: number;
+        eventCount: number;
+        convertedSessions: number;
+        stagesJson: string;
+        hasPush: boolean;
+        activePushTokens: number;
+        pushPlatformsJson: string;
+      }>;
+      sessions: Array<{
+        id: string;
+        deviceId: string;
+        stageReached: string;
+        searchCount: number;
+        clickCount: number;
+        viewCount: number;
+        contactCount: number;
+        converted: boolean;
+        bookingPropertyId: string;
+        intentJson: string;
+        area: string;
+        city: string;
+        startedAt: string;
+        lastSeenAt: string;
+      }>;
+      searches: Array<{
+        id: string;
+        deviceId: string;
+        sessionId: string;
+        query: string;
+        location: string;
+        propertyType: string;
+        listingKind: string;
+        subCounty: string;
+        district: string;
+        minPrice: number;
+        maxPrice: number;
+        resultCount: number;
+        bestScore: number;
+        weakRatio: number;
+        gapSeverity: string;
+        createdAt: string;
+      }>;
+      views: Array<{
+        id: string;
+        deviceId: string;
+        propertyId: string;
+        title: string;
+        propertyType: string;
+        location: string;
+        price: number;
+        source: string;
+        createdAt: string;
+      }>;
+      events: Array<{
+        id: string;
+        sessionId: string;
+        deviceId: string;
+        stage: string;
+        propertyId: string;
+        score: number;
+        rank: number;
+        metadataJson: string;
+        createdAt: string;
+      }>;
+      pushDevices: Array<{
+        deviceId: string;
+        platform: string;
+        tokenPrefix: string;
+        isActive: boolean;
+        lastUsedAt: string;
+      }>;
+      unlinkedDeviceIds: string[];
+    }>(`/admin/customers/${encodeURIComponent(customerId)}/activity`, { token, query }),
+
+  createBroadcast: (
+    token: string,
+    payload: {
+      title: string;
+      body: string;
+      type?: string;
+      audience: string;
+      channels: string[];
+      targets?: { customers?: string[]; brokers?: string[] };
+      imageUrl?: string;
+      deepLink?: string;
+      dryRun?: boolean;
+    },
+  ) =>
+    apiFetch<{ success: boolean; broadcastId: string; recipients: number; channelsJson: string }>(
+      "/admin/notifications/broadcast",
+      { method: "POST", token, body: payload },
+    ),
+
+  broadcasts: (token: string, query?: Record<string, string | number | undefined>) =>
+    apiFetch<{
+      broadcasts: Array<{
+        id: string;
+        title: string;
+        body: string;
+        type: string;
+        audience: string;
+        channelsJson: string;
+        targetingJson: string;
+        status: string;
+        recipientTotal: number;
+        sentCount: number;
+        failedCount: number;
+        skippedCount: number;
+        countersJson: string;
+        dryRun: boolean;
+        createdByEmail: string;
+        createdAt: string;
+        startedAt: string;
+        completedAt: string;
+      }>;
+      total: number;
+    }>("/admin/notifications/broadcasts", { token, query }),
+
+  broadcastDetail: (token: string, id: string, query?: Record<string, string | number | undefined>) =>
+    apiFetch<{
+      broadcast: {
+        id: string;
+        title: string;
+        body: string;
+        audience: string;
+        channelsJson: string;
+        status: string;
+        recipientTotal: number;
+        sentCount: number;
+        failedCount: number;
+        skippedCount: number;
+        countersJson: string;
+        dryRun: boolean;
+        createdByEmail: string;
+        createdAt: string;
+      };
+      recipients: Array<{
+        id: string;
+        recipientKey: string;
+        recipientType: string;
+        name: string;
+        email: string;
+        phone: string;
+        status: string;
+        attemptCount: number;
+        lastError: string;
+        channelsJson: string;
+        dispatchedAt: string;
+      }>;
+      total: number;
+      breakdownJson: string;
+    }>(`/admin/notifications/broadcasts/${encodeURIComponent(id)}`, { token, query }),
+
+  cancelBroadcast: (token: string, id: string) =>
+    apiFetch<{ success: boolean; skipped: number }>(`/admin/notifications/broadcasts/${encodeURIComponent(id)}/cancel`, {
+      method: "POST",
+      token,
+      body: {},
+    }),
+
+  retryBroadcast: (token: string, id: string) =>
+    apiFetch<{ success: boolean; requeued: number }>(`/admin/notifications/broadcasts/${encodeURIComponent(id)}/retry`, {
+      method: "POST",
+      token,
+      body: {},
+    }),
+
+  runBroadcastPipeline: (token: string) =>
+    apiFetch<{ success: boolean; summaryJson: string }>("/admin/notifications/broadcasts/run", {
+      method: "POST",
+      token,
+      body: {},
+    }),
+
   customerFavorites: (token: string, customerId: string, page = 1, limit = 10) =>
     apiFetch(`/admin/customers/${customerId}/favorites`, { token, query: { page, limit }}),
 

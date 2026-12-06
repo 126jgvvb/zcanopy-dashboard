@@ -11,7 +11,7 @@ import {
 } from "@/components/ui";
 import { adminApi } from "@/lib/api";
 import { COLORS, can } from "@/lib/theme";
-import { Eye, Search } from "lucide-react";
+import { Eye, Search, Smartphone, Bell } from "lucide-react";
 import { formatDate } from "@/lib/api";
 
 export default function CustomersPage() {
@@ -118,6 +118,14 @@ function CustomerTable({
     isActive: boolean;
     createdAt: number;
     updatedAt: number;
+    linkedDeviceCount?: number;
+    deviceIds?: string[];
+    pushDeviceCount?: number;
+    sessionCount?: number;
+    searchCount?: number;
+    viewCount?: number;
+    convertedSessions?: number;
+    lastActivityAt?: string;
   }>;
   canManage: boolean;
   onView: (id: string) => void;
@@ -134,6 +142,9 @@ function CustomerTable({
             <th className="py-2 pr-4">Email</th>
             <th className="py-2 pr-4">Phone</th>
             <th className="py-2 pr-4">Status</th>
+            <th className="py-2 pr-4" title="Device ids linked to this account (push-enabled shown separately)">
+              Devices
+            </th>
             <th className="py-2 pr-4">Joined</th>
             <th className="py-2">Actions</th>
           </tr>
@@ -166,6 +177,36 @@ function CustomerTable({
                   >
                     {computedActive ? "Active" : "Inactive"}
                   </span>
+                </td>
+                <td className="py-2 pr-4">
+                  <div className="flex items-center gap-1.5">
+                    <span
+                      className="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700"
+                      title={`${c.linkedDeviceCount ?? 0} linked device id(s)${
+                        c.deviceIds?.length ? `: ${c.deviceIds.join(", ")}` : ""
+                      }`}
+                    >
+                      <Smartphone className="h-3 w-3" />
+                      {c.linkedDeviceCount ?? 0}
+                    </span>
+                    {(c.pushDeviceCount ?? 0) > 0 && (
+                      <span
+                        className="inline-flex items-center gap-1 rounded-full bg-[#D1A054]/15 px-2 py-0.5 text-xs text-[#85621D]"
+                        title={`${c.pushDeviceCount} push-enabled device(s)`}
+                      >
+                        <Bell className="h-3 w-3" />
+                        {c.pushDeviceCount}
+                      </span>
+                    )}
+                    {(c.sessionCount ?? 0) > 0 && (
+                      <span
+                        className="text-xs text-gray-400"
+                        title={`${c.sessionCount} session(s) · ${c.searchCount ?? 0} searches · ${c.viewCount ?? 0} views · ${c.convertedSessions ?? 0} booked`}
+                      >
+                        {c.sessionCount} sess
+                      </span>
+                    )}
+                  </div>
                 </td>
                 <td className="py-2 pr-4 text-gray-500">
                   {formatDate(c.createdAt)}
