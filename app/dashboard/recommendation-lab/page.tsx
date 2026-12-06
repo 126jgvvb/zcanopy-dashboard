@@ -92,7 +92,12 @@ export default function RecommendationLabPage() {
   const [lat, setLat] = useState("");
   const [lon, setLon] = useState("");
   const [radiusKm, setRadiusKm] = useState("");
+  // The stored admin setting, shown as the default. The lab only sends a
+  // minScore when the override box is ticked, so a simulation matches what real
+  // clients get instead of silently pinning a number.
+  const [serverMinScore, setServerMinScore] = useState(40);
   const [minScore, setMinScore] = useState(40);
+  const [overrideMinScore, setOverrideMinScore] = useState(false);
   const [limit, setLimit] = useState(12);
   const [personalize, setPersonalize] = useState(true);
   const [strictPropertyType, setStrictPropertyType] = useState(true);
@@ -108,7 +113,11 @@ export default function RecommendationLabPage() {
       | undefined;
     if (!data) return;
     setWeights(parseWeights(data.weightsJson));
-    setMinScore(Number(data.minScore ?? 40));
+    const configured = Number(data.minScore ?? 40);
+    setServerMinScore(configured);
+    // Keep the slider in sync with the setting unless the admin has overridden it.
+    if (!overrideMinScore) setMinScore(configured);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settingsQuery.data]);
 
   // Prefill from the customer drill-down, e.g.
@@ -178,7 +187,7 @@ export default function RecommendationLabPage() {
           }
         : undefined,
       weights,
-      minScore,
+      minScore: overrideMinScore ? minScore : undefined,
       limit: effectiveLimit,
       offset: 0,
       personalize,
@@ -481,17 +490,33 @@ export default function RecommendationLabPage() {
 
             <div className="rounded-xl border border-[var(--zcanopy-border)] p-3">
               <div className="mb-2 flex items-center justify-between text-sm font-medium text-gray-700">
-                <span>Minimum score</span>
-                <span>{minScore}</span>
+                <span>
+                  Minimum score{" "}
+                  {!overrideMinScore && (
+                    <span className="ml-1 text-xs font-normal text-gray-400">
+                      (server setting: {serverMinScore})
+                    </span>
+                  )}
+                </span>
+                <span>{overrideMinScore ? minScore : serverMinScore}</span>
               </div>
+              <label className="mb-2 flex items-center gap-2 text-xs font-normal text-gray-500">
+                <input
+                  type="checkbox"
+                  checked={overrideMinScore}
+                  onChange={(e) => setOverrideMinScore(e.target.checked)}
+                />
+                Override for this run only
+              </label>
               <input
                 type="range"
                 min={0}
                 max={100}
                 step={1}
+                disabled={!overrideMinScore}
+                className={`w-full ${overrideMinScore ? "" : "opacity-40"}`}
                 value={minScore}
                 onChange={(e) => setMinScore(Number(e.target.value))}
-                className="w-full"
               />
             </div>
 
@@ -533,7 +558,7 @@ export default function RecommendationLabPage() {
                     ["Candidates", result.meta?.candidates ?? 0],
                     ["Passed filters", result.meta?.passedHardFilters ?? 0],
                     ["Returned", result.meta?.returned ?? results.length],
-                    ["Applied min score", result.meta?.minScore ?? minScore],
+                    ["Applied min score", result.meta?.minScore ?? (overrideMinScore ? minScore : serverMinScore)],
                   ].map(([label, value]) => (
                     <div key={String(label)} className="rounded-xl border border-[var(--zcanopy-border)] p-3 text-sm">
                       <div className="text-xs uppercase tracking-wide text-gray-500">{label}</div>
