@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
+import { PipelineRunReport } from "@/components/PipelineRunReport";
 import { ErrorState, LoadingState, Panel, useAdminData } from "@/components/ui";
 import { MultiSelect } from "@/components/MultiSelect";
 import { adminApi } from "@/lib/api";
@@ -62,7 +63,7 @@ export default function RecommendationsAdminPage() {
   const [alertsMessage, setAlertsMessage] = useState<string | null>(null);
   const [alertsError, setAlertsError] = useState<string | null>(null);
   const [runningPipeline, setRunningPipeline] = useState(false);
-  const [pipelineSummary, setPipelineSummary] = useState<string | null>(null);
+  const [pipelineSummary, setPipelineSummary] = useState<{ json: string; ranAt: string } | null>(null);
   const [savingSettings, setSavingSettings] = useState(false);
   const [settingsMessage, setSettingsMessage] = useState<string | null>(null);
   const [settingsError, setSettingsError] = useState<string | null>(null);
@@ -169,7 +170,7 @@ export default function RecommendationsAdminPage() {
     setAlertsError(null);
     try {
       const result = await adminApi.runOpportunityPipeline(admin!.token);
-      setPipelineSummary(result.summaryJson);
+      setPipelineSummary({ json: result.summaryJson, ranAt: new Date().toISOString() });
       gapsQuery.reload();
       funnelQuery.reload();
       matchAlertsQuery.reload();
@@ -400,9 +401,7 @@ export default function RecommendationsAdminPage() {
           </div>
         )}
         {pipelineSummary && (
-          <div className="mb-4 rounded-xl border border-[var(--zcanopy-border)] bg-gray-950 p-3 font-mono text-xs text-green-100">
-            {pipelineSummary}
-          </div>
+          <PipelineRunReport summaryJson={pipelineSummary.json} ranAt={pipelineSummary.ranAt} minSearchesPerGap={alerts.minSearchesPerGap} />
         )}
 
         <div className="grid gap-6 lg:grid-cols-2">
