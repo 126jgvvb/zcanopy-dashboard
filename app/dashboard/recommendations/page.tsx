@@ -19,7 +19,7 @@ import {
   parseWeights,
   withPayloadPropertyTypes,
 } from "@/lib/recommendationDefaults";
-import { Save, Trash2, Plus, Zap, TrendingUp } from "lucide-react";
+import { Save, Trash2, Plus, Zap, TrendingUp, Send, Megaphone } from "lucide-react";
 
 interface WeightRecord {
   [key: string]: number;
@@ -500,6 +500,14 @@ export default function RecommendationsAdminPage() {
         </div>
       </Panel>
 
+      <ManualSendsPanel
+        gaps={gapsQuery.data?.gaps ?? []}
+        onDone={() => {
+          gapsQuery.reload();
+          matchAlertsQuery.reload();
+        }}
+      />
+
       <Panel
         title="Unmet Demand Gaps"
         action={
@@ -543,7 +551,8 @@ export default function RecommendationsAdminPage() {
                   <th className="py-2 pr-4">Best score</th>
                   <th className="py-2 pr-4">Weak share</th>
                   <th className="py-2 pr-4">Status</th>
-                  <th className="py-2">Brokers told</th>
+                  <th className="py-2 pr-4">Brokers told</th>
+                  <th className="py-2">Send</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
@@ -568,7 +577,10 @@ export default function RecommendationsAdminPage() {
                     <td className="py-2 pr-4 tabular-nums text-gray-700">{gap.bestScore.toFixed(0)}</td>
                     <td className="py-2 pr-4 tabular-nums text-gray-700">{Math.round(gap.weakRatio * 100)}%</td>
                     <td className="py-2 pr-4 text-gray-600">{gap.status}</td>
-                    <td className="py-2 tabular-nums text-gray-600">{gap.notifiedBrokerCount}</td>
+                    <td className="py-2 pr-2 tabular-nums text-gray-600">{gap.notifiedBrokerCount}</td>
+                    <td className="py-2">
+                      <GapAlertButton gapId={gap.id} label={gap.areaLabel || gap.district || "this area"} />
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -840,12 +852,16 @@ function NumberField({
   onChange,
   hint,
   step = 1,
+  min,
+  max,
 }: {
   label: string;
   value: number;
   onChange: (value: number) => void;
   hint?: string;
   step?: number;
+  min?: number;
+  max?: number;
 }) {
   return (
     <label className="text-sm">
@@ -853,11 +869,301 @@ function NumberField({
       <input
         type="number"
         step={step}
+        min={min}
+        max={max}
         value={value}
-        onChange={(e) => onChange(Number(e.target.value))}
+        onChange={(e) => onChange(Math.max(min ?? -Infinity, Math.min(max ?? Infinity, Number(e.target.value))))}
         className="w-full rounded-xl border border-[var(--zcanopy-border)] bg-white px-3 py-2 outline-none focus:border-[var(--zcanopy-primary)]"
       />
       {hint ? <span className="mt-1 block text-xs text-gray-400">{hint}</span> : null}
     </label>
+  );
+}
+
+type TriggerItem = {
+  propertyId?: string;
+  title?: string;
+  score?: number;
+  status: string;
+  detail?: string;
+  brokerCode?: string;
+  area?: string;
+  propertyType?: string;
+  severity?: string;
+  fitScore?: number;
+};
+
+function parseItems(raw: string | undefined): TriggerItem[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as TriggerItem[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Manual equivalents of the two automated jobs, for when an admin wants to send
+ * now instead of waiting for the pipeline: recommendation alerts to one customer
+ * or device, and anonymous demand alerts to a broker. Both report every item and
+ * its outcome, which is also how you confirm the channels actually work.
+ */
+function ManualSendsPanel({ gaps, onDone }: { gaps: Array<{ id: number; areaLabel: string; district: string; propertyType: string; severity: string; deviceCount: number }>; onDone: () => void }) {
+  const { admin } = useAuth();
+  const [customerId, setCustomerId] = useState("");
+  const [deviceId, setDeviceId] = useState("");
+  const [limit, setLimit] = useState(3);
+  const [minScore, setMinScore] = useState(65);
+  const [customerDryRun, setCustomerDryRun] = useState(true);
+  const [sendingCustomer, setSendingCustomer] = useState(false);
+  const [customerResult, setCustomerResult] = useState<{ summary: string; items: TriggerItem[]; error?: string } | null>(null);
+
+  const [brokerCode, setBrokerCode] = useState("");
+  const [gapId, setGapId] = useState("");
+  const [brokerDryRun, setBrokerDryRun] = useState(true);
+  const [sendingBroker, setSendingBroker] = useState(false);
+  const [brokerResult, setBrokerResult] = useState<{ summary: string; items: TriggerItem[]; error?: string } | null>(null);
+
+  async function sendToCustomer() {
+    if (!customerId.trim() && !deviceId.trim()) {
+      setCustomerResult({ summary: "", items: [], error: "Enter a customer id or a device id." });
+      return;
+    }
+    setSendingCustomer(true);
+    setCustomerResult(null);
+    try {
+      const result = await adminApi.triggerMatchAlerts(admin!.token, {
+        customerId: customerId.trim(),
+        deviceId: deviceId.trim(),
+        limit,
+        minScore,
+        dryRun: customerDryRun,
+      });
+      setCustomerResult({
+        summary: result.success
+          ? `${result.identityKey} · evaluated ${result.evaluated} · ${customerDryRun ? "would send" : "sent"} ${result.sent} · failed ${result.failed}`
+          : result.message || "The send failed.",
+        items: parseItems(result.itemsJson),
+        error: result.success ? undefined : result.message,
+      });
+      if (!customerDryRun) onDone();
+    } catch (err) {
+      setCustomerResult({ summary: "", items: [], error: err instanceof Error ? err.message : "Request failed." });
+    } finally {
+      setSendingCustomer(false);
+    }
+  }
+
+  async function sendToBrokers() {
+    setSendingBroker(true);
+    setBrokerResult(null);
+    try {
+      const result = await adminApi.triggerDemandAlerts(admin!.token, {
+        brokerCode: brokerCode.trim(),
+        gapId: gapId ? Number(gapId) : undefined,
+        dryRun: brokerDryRun,
+      });
+      setBrokerResult({
+        summary: result.success
+          ? `gaps ${result.gaps} · queued ${result.queued} · ${brokerDryRun ? "dry run" : `sent ${result.sent}`} · failed ${result.failed}`
+          : result.message || "The alert run failed.",
+        items: parseItems(result.itemsJson),
+        error: result.success ? undefined : result.message,
+      });
+      if (!brokerDryRun) onDone();
+    } catch (err) {
+      setBrokerResult({ summary: "", items: [], error: err instanceof Error ? err.message : "Request failed." });
+    } finally {
+      setSendingBroker(false);
+    }
+  }
+
+  return (
+    <Panel title="Manual Sends">
+      <p className="-mt-2 mb-4 text-sm text-gray-500">
+        The same two flows the background pipeline runs, on demand. Use a dry run first: it resolves exactly who would
+        be reached and why, without sending anything.
+      </p>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section className="rounded-2xl border border-[var(--zcanopy-border)] p-4">
+          <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-gray-800">
+            <Send className="h-4 w-4" style={{ color: COLORS.primary }} />
+            Recommendation alerts to a customer
+          </h3>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="text-sm">
+              <span className="mb-1 block font-medium text-gray-700">Customer id</span>
+              <input
+                value={customerId}
+                onChange={(event) => setCustomerId(event.target.value)}
+                placeholder="482913"
+                className="w-full rounded-xl border border-[var(--zcanopy-border)] px-3 py-2 font-mono text-xs outline-none focus:border-[var(--zcanopy-primary)]"
+              />
+            </label>
+            <label className="text-sm">
+              <span className="mb-1 block font-medium text-gray-700">or device id</span>
+              <input
+                value={deviceId}
+                onChange={(event) => setDeviceId(event.target.value)}
+                placeholder="b8cb0f0a-…"
+                className="w-full rounded-xl border border-[var(--zcanopy-border)] px-3 py-2 font-mono text-xs outline-none focus:border-[var(--zcanopy-primary)]"
+              />
+            </label>
+            <NumberField label="Properties to send" value={limit} min={1} max={10} onChange={setLimit} />
+            <NumberField label="Minimum match score" value={minScore} min={0} max={100} onChange={setMinScore} />
+          </div>
+          <label className="mt-3 flex items-center gap-2 text-sm text-gray-700">
+            <input type="checkbox" checked={customerDryRun} onChange={(event) => setCustomerDryRun(event.target.checked)} />
+            Dry run
+          </label>
+          <div className="mt-3 flex justify-end">
+            <button
+              onClick={sendToCustomer}
+              disabled={sendingCustomer}
+              className="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-white shadow-md hover:opacity-90 disabled:opacity-50"
+              style={{ backgroundColor: COLORS.primary }}
+            >
+              {sendingCustomer ? "Scoring…" : customerDryRun ? "Preview send" : "Send now"}
+            </button>
+          </div>
+          <ResultList result={customerResult} kind="customer" />
+        </section>
+
+        <section className="rounded-2xl border border-[var(--zcanopy-border)] p-4">
+          <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-gray-800">
+            <Megaphone className="h-4 w-4" style={{ color: COLORS.primary }} />
+            Demand alerts to brokers
+          </h3>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="text-sm">
+              <span className="mb-1 block font-medium text-gray-700">Broker code (optional)</span>
+              <input
+                value={brokerCode}
+                onChange={(event) => setBrokerCode(event.target.value)}
+                placeholder="leave empty for all eligible"
+                className="w-full rounded-xl border border-[var(--zcanopy-border)] px-3 py-2 font-mono text-xs outline-none focus:border-[var(--zcanopy-primary)]"
+              />
+            </label>
+            <label className="text-sm">
+              <span className="mb-1 block font-medium text-gray-700">Limit to one gap</span>
+              <select
+                value={gapId}
+                onChange={(event) => setGapId(event.target.value)}
+                className="w-full rounded-xl border border-[var(--zcanopy-border)] bg-white px-3 py-2 text-sm outline-none focus:border-[var(--zcanopy-primary)]"
+              >
+                <option value="">All alertable gaps</option>
+                {gaps.map((gap) => (
+                  <option key={gap.id} value={gap.id}>
+                    {gap.areaLabel || gap.district || `gap ${gap.id}`} · {gap.propertyType || "any"} · {gap.severity}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <label className="mt-3 flex items-center gap-2 text-sm text-gray-700">
+            <input type="checkbox" checked={brokerDryRun} onChange={(event) => setBrokerDryRun(event.target.checked)} />
+            Dry run
+          </label>
+          <div className="mt-3 flex justify-end">
+            <button
+              onClick={sendToBrokers}
+              disabled={sendingBroker}
+              className="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-white shadow-md hover:opacity-90 disabled:opacity-50"
+              style={{ backgroundColor: COLORS.primary }}
+            >
+              {sendingBroker ? "Evaluating…" : brokerDryRun ? "Preview alerts" : "Send alerts"}
+            </button>
+          </div>
+          <ResultList result={brokerResult} kind="broker" />
+        </section>
+      </div>
+    </Panel>
+  );
+}
+
+function ResultList({
+  result,
+  kind,
+}: {
+  result: { summary: string; items: TriggerItem[]; error?: string } | null;
+  kind: "customer" | "broker";
+}) {
+  if (!result) return null;
+  return (
+    <div className="mt-4">
+      {result.error ? (
+        <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-600">{result.error}</p>
+      ) : (
+        <p className="rounded-xl border border-green-200 bg-green-50 px-3 py-2 text-xs text-green-700">{result.summary}</p>
+      )}
+      {result.items.length > 0 && (
+        <ul className="mt-2 space-y-1.5">
+          {result.items.map((item, index) => (
+            <li
+              key={`${item.propertyId ?? item.brokerCode ?? index}`}
+              className="flex flex-wrap items-center gap-2 rounded-lg border border-[var(--zcanopy-border)] px-3 py-2 text-xs"
+            >
+              <span
+                className={`rounded-full px-2 py-0.5 text-[11px] ${
+                  item.status === "sent" || item.status === "queued"
+                    ? "bg-green-50 text-green-700"
+                    : item.status === "would-send"
+                      ? "bg-[#D1A054]/15 text-[#85621D]"
+                      : item.status === "not-eligible"
+                        ? "bg-gray-100 text-gray-600"
+                        : "bg-red-50 text-red-700"
+                }`}
+              >
+                {item.status}
+              </span>
+              <span className="font-medium text-gray-800">
+                {kind === "customer" ? item.title || item.propertyId : item.brokerCode}
+              </span>
+              {typeof item.score === "number" && item.score > 0 && (
+                <span className="tabular-nums text-gray-500">{Math.round(item.score)}/100</span>
+              )}
+              {typeof item.fitScore === "number" && item.fitScore > 0 && (
+                <span className="tabular-nums text-gray-500">fit {Math.round(item.fitScore * 100)}%</span>
+              )}
+              {item.area && <span className="text-gray-500">{item.area}</span>}
+              {item.detail && <span className="ml-auto max-w-[16rem] truncate text-[11px] text-gray-400" title={item.detail}>{item.detail}</span>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function GapAlertButton({ gapId, label }: { gapId: number; label: string }) {
+  const { admin } = useAuth();
+  const [busy, setBusy] = useState(false);
+  const [outcome, setOutcome] = useState<string | null>(null);
+
+  return (
+    <span className="inline-flex items-center gap-2">
+      <button
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true);
+          setOutcome(null);
+          try {
+            const result = await adminApi.triggerDemandAlerts(admin!.token, { gapId, limit: 25 });
+            setOutcome(`queued ${result.queued} · sent ${result.sent} · failed ${result.failed}`);
+          } catch (err) {
+            setOutcome(err instanceof Error ? err.message : "failed");
+          } finally {
+            setBusy(false);
+          }
+        }}
+        className="rounded-lg border border-[var(--zcanopy-border)] px-2.5 py-1 text-xs text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+        title={`Send demand alerts to eligible brokers for ${label}`}
+      >
+        {busy ? "Sending…" : "Alert brokers"}
+      </button>
+      {outcome && <span className="text-[11px] text-gray-500">{outcome}</span>}
+    </span>
   );
 }

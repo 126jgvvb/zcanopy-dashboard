@@ -835,8 +835,14 @@ export const adminApi = {
   exportCustomers: (token: string, isActive?: boolean) =>
     apiFetch("/admin/customers/export", { token, query: { isActive: isActive ?? "" }}),
 
-  invoices: (token: string, page = 1, limit = 10, status?: string) =>
+  invoices: (token: string, page = 1, limit = 10, status?: string, brokerCode?: string) =>
     apiFetch("/admin/invoices", {
+      token,
+      query: { page, limit, status: status ?? "", brokerCode: brokerCode ?? "" },
+    }),
+
+  brokerInvoices: (token: string, brokerCode: string, page = 1, limit = 10, status?: string) =>
+    apiFetch(`/admin/brokers/${encodeURIComponent(brokerCode)}/invoices`, {
       token,
       query: { page, limit, status: status ?? "" },
     }),
@@ -880,10 +886,28 @@ export const adminApi = {
   featuredProperties: () =>
     apiFetch("/public/properties/featured", {}),
 
-  comments: (token: string, page = 1, limit = 20, propertyId?: string) =>
-    apiFetch("/admin/comments", {
+  comments: (
+    token: string,
+    page = 1,
+    limit = 20,
+    propertyId?: string,
+    brokerCode?: string,
+  ) =>
+    apiFetch<{
+      comments: Array<{
+        id: string;
+        propertyId: string;
+        customerName: string;
+        customerPhone: string;
+        customerEmail: string;
+        comment: string;
+        rating: number;
+        createdAt: string;
+      }>;
+      total: number;
+    }>("/admin/comments", {
       token,
-      query: { page, limit, propertyId: propertyId ?? "" },
+      query: { page, limit, propertyId: propertyId ?? "", brokerCode: brokerCode ?? "" },
     }),
 
   recommendationSettings: (token: string) =>
@@ -992,6 +1016,34 @@ export const adminApi = {
       "/admin/recommendations/funnel-summary",
       { token, query },
     ),
+
+  triggerMatchAlerts: (
+    token: string,
+    payload: { customerId?: string; deviceId?: string; limit?: number; minScore?: number; dryRun?: boolean },
+  ) =>
+    apiFetch<{
+      success: boolean;
+      identityKey: string;
+      evaluated: number;
+      sent: number;
+      failed: number;
+      itemsJson: string;
+      message?: string;
+    }>("/admin/recommendations/notify-customer", { method: "POST", token, body: payload }),
+
+  triggerDemandAlerts: (
+    token: string,
+    payload: { brokerCode?: string; gapId?: number; limit?: number; dryRun?: boolean },
+  ) =>
+    apiFetch<{
+      success: boolean;
+      gaps: number;
+      queued: number;
+      sent: number;
+      failed: number;
+      itemsJson: string;
+      message?: string;
+    }>("/admin/recommendations/notify-brokers", { method: "POST", token, body: payload }),
 
   runOpportunityPipeline: (token: string) =>
     apiFetch<{ success: boolean; summaryJson: string }>("/admin/recommendations/run-pipeline", {

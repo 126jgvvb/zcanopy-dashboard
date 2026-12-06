@@ -142,6 +142,25 @@ export default function BrokerDetailPage({
     [id],
   );
 
+  // Reviews and invoices were dropped from the sidebar: they only make sense in
+  // the context of the account they belong to. Both are scoped by broker code,
+  // which is only known once the profile has loaded.
+  const brokerCode = String(details.data?.broker?.brokerCode ?? "");
+  const reviews = useAdminData(
+    (token) =>
+      brokerCode
+        ? adminApi.comments(token, 1, 100, undefined, brokerCode)
+        : Promise.resolve({ comments: [], total: 0 }),
+    [id, brokerCode],
+  );
+  const brokerInvoices = useAdminData(
+    (token) =>
+      brokerCode
+        ? adminApi.brokerInvoices(token, brokerCode, 1, 25)
+        : Promise.resolve({ invoices: [], total: 0 }),
+    [id, brokerCode],
+  );
+
   const [approving, setApproving] = useState(false);
   const [approved, setApproved] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -483,6 +502,10 @@ export default function BrokerDetailPage({
             )}
           </Panel>
 
+          <BrokerReviewsPanel query={reviews} />
+
+          <BrokerInvoicesPanel query={brokerInvoices} brokerCode={brokerCode} />
+
           <Panel title="Analytics">
             <div className="space-y-6">
               <div>
@@ -609,5 +632,208 @@ function IdImage({ label, src }: { label: string; src?: string }) {
         )}
       </div>
     </div>
+  );
+}
+
+function Stars({ rating }: { rating: number }) {
+  const value = Math.max(0, Math.min(5, Number(rating) || 0));
+  return (
+    <span className="inline-flex items-center gap-0.5" aria-label={`${value} out of 5`}>
+      {[1, 2, 3, 4, 5].map((step) => (
+        <span
+          key={step}
+          className={`text-xs ${step <= Math.round(value) ? "text-[#C9A24A]" : "text-gray-300"}`}
+        >
+          ★
+        </span>
+      ))}
+    </span>
+  );
+}
+
+type AsyncData<T> = { data: T | null; loading: boolean; error: string | null };
+
+function BrokerReviewsPanel({
+  query,
+}: {
+  query: AsyncData<{ comments: unknown[]; total: number } | null>;
+}) {
+  const rows = (query.data?.comments ?? []) as Array<{
+    id: string;
+    propertyId: string;
+    customerName: string;
+    comment: string;
+    rating: number;
+    createdAt: string;
+  }>;
+
+  const ratings = rows.map((row) => Number(row.rating) || 0).filter((value) => value > 0);
+  const average = ratings.length ? ratings.reduce((sum, value) => sum + value, 0) / ratings.length : 0;
+  const distribution = [5, 4, 3, 2, 1].map((star) => ({
+    star,
+    count: ratings.filter((value) => Math.round(value) === star).length,
+  }));
+  const busiest = Math.max(1, ...distribution.map((entry) => entry.count));
+
+  return (
+    <Panel
+      title="Reviews"
+      action={
+        <span className="text-xs text-gray-500">
+          {rows.length} review{rows.length === 1 ? "" : "s"}
+          {ratings.length > 0 && (
+            <span className="ml-2 font-semibold text-[var(--zcanopy-card-brown)]">
+              {average.toFixed(1)} ★ avg
+            </span>
+          )}
+        </span>
+      }
+    >
+      {query.loading ? (
+        <LoadingState label="Loading reviews" />
+      ) : query.error ? (
+        <ErrorState message={query.error} />
+      ) : rows.length === 0 ? (
+        <p className="py-6 text-center text-sm text-gray-400">
+          No customer reviews on this broker&apos;s listings yet.
+        </p>
+      ) : (
+        <div className="grid gap-5 lg:grid-cols-[1fr_1.6fr]">
+          <div>
+            <p className="mb-2 text-xs font-semibold uppercase text-gray-500">Rating spread</p>
+            <div className="space-y-1.5">
+              {distribution.map((entry) => (
+                <div key={entry.star} className="flex items-center gap-2 text-xs text-gray-600">
+                  <span className="w-6 tabular-nums">{entry.star}★</span>
+                  <div className="h-2 flex-1 overflow-hidden rounded-full bg-gray-100">
+                    <div
+                      className="h-full rounded-full"
+                      style={{ width: `${(entry.count / busiest) * 100}%`, backgroundColor: COLORS.primary }}
+                    />
+                  </div>
+                  <span className="w-6 text-right tabular-nums text-gray-500">{entry.count}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="max-h-[26rem] space-y-2 overflow-y-auto pr-1">
+            {rows.map((row) => (
+              <div key={row.id} className="rounded-xl border border-[var(--zcanopy-border)] p-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Stars rating={row.rating} />
+                  <span className="text-sm font-medium text-gray-900">
+                    {row.customerName || "Anonymous customer"}
+                  </span>
+                  <span className="ml-auto text-xs text-gray-400">
+                    {row.createdAt ? new Date(row.createdAt).toLocaleDateString() : ""}
+                  </span>
+                </div>
+                <p className="mt-1.5 text-sm text-gray-600">{row.comment}</p>
+                {row.propertyId && (
+                  <Link
+                    href={`/dashboard/properties/${encodeURIComponent(row.propertyId)}`}
+                    className="mt-1.5 inline-block text-xs text-[var(--zcanopy-primary)] hover:underline"
+                  >
+                    View listing →
+                  </Link>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </Panel>
+  );
+}
+
+function BrokerInvoicesPanel({
+  query,
+  brokerCode,
+}: {
+  query: AsyncData<{ invoices: unknown[]; total: number } | null>;
+  brokerCode: string;
+}) {
+  const rows = (query.data?.invoices ?? []) as Array<{
+    id: string;
+    invoiceNumber: string;
+    issueDate: string;
+    dueDate: string;
+    amount: number;
+    status: string;
+    description: string;
+  }>;
+
+  const outstanding = rows
+    .filter((row) => String(row.status).toLowerCase() !== "paid")
+    .reduce((sum, row) => sum + (Number(row.amount) || 0), 0);
+
+  return (
+    <Panel
+      title="Invoices"
+      action={
+        <Link href="/dashboard/invoices" className="text-xs text-gray-500 hover:text-gray-800">
+          All invoices →
+        </Link>
+      }
+    >
+      {query.loading ? (
+        <LoadingState label="Loading invoices" />
+      ) : rows.length === 0 ? (
+        <p className="py-6 text-center text-sm text-gray-400">No invoices for this broker.</p>
+      ) : (
+        <>
+          <p className="mb-3 text-xs text-gray-500">
+            {rows.length} invoice{rows.length === 1 ? "" : "s"}
+            {outstanding > 0 && (
+              <span className="ml-2 font-semibold text-red-600">{currency(outstanding)} outstanding</span>
+            )}
+            {brokerCode && <span className="ml-2 font-mono text-gray-400">{brokerCode}</span>}
+          </p>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="text-xs uppercase tracking-wide text-gray-500">
+                <tr>
+                  <th className="py-2 pr-4">Invoice</th>
+                  <th className="py-2 pr-4">Issued</th>
+                  <th className="py-2 pr-4">Due</th>
+                  <th className="py-2 pr-4">Amount</th>
+                  <th className="py-2">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {rows.map((row) => {
+                  const paid = String(row.status).toLowerCase() === "paid";
+                  return (
+                    <tr key={row.id}>
+                      <td className="py-2 pr-4">
+                        <p className="font-medium text-gray-900">{row.invoiceNumber || row.id}</p>
+                        <p className="text-xs text-gray-500">{row.description}</p>
+                      </td>
+                      <td className="py-2 pr-4 text-gray-500">
+                        {row.issueDate ? new Date(row.issueDate).toLocaleDateString() : "—"}
+                      </td>
+                      <td className="py-2 pr-4 text-gray-500">
+                        {row.dueDate ? new Date(row.dueDate).toLocaleDateString() : "—"}
+                      </td>
+                      <td className="py-2 pr-4 tabular-nums text-gray-800">{currency(row.amount)}</td>
+                      <td className="py-2">
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-xs ${
+                            paid ? "bg-green-50 text-green-700" : "bg-amber-50 text-amber-700"
+                          }`}
+                        >
+                          {row.status}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </Panel>
   );
 }

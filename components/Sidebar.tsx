@@ -11,7 +11,6 @@ import {
   ArrowLeftRight,
   Percent,
   Wallet,
-  FileText,
   Mail,
   Megaphone,
   UserCog,
@@ -20,7 +19,6 @@ import {
   Search,
   Sparkles,
   Activity,
-  MessageSquare,
   History,
   Users,
   Tag,
@@ -47,7 +45,6 @@ const NAV_SECTIONS: NavSection[] = [
     items: [
       { href: "/dashboard", label: "Overview", capability: "view_dashboard", icon: <LayoutGrid className="h-4 w-4" /> },
       { href: "/dashboard/brokers", label: "Brokers", capability: "manage_brokers", icon: <Briefcase className="h-4 w-4" /> },
-      { href: "/dashboard/landlord-verifications", label: "Landlord Verifications", capability: "manage_brokers", icon: <ScrollText className="h-4 w-4" /> },
       { href: "/dashboard/customers", label: "Customers", capability: "manage_customers", icon: <Users className="h-4 w-4" /> },
     ],
   },
@@ -58,7 +55,6 @@ const NAV_SECTIONS: NavSection[] = [
       { href: "/dashboard/commissions", label: "Commissions", capability: "manage_finances", icon: <Percent className="h-4 w-4" /> },
       { href: "/dashboard/tiers", label: "Tiers", capability: "manage_finances", icon: <Tag className="h-4 w-4" /> },
       { href: "/dashboard/wallet", label: "Wallet", capability: "manage_finances", icon: <Wallet className="h-4 w-4" /> },
-      { href: "/dashboard/invoices", label: "Invoices", capability: "manage_finances", icon: <FileText className="h-4 w-4" /> },
     ],
   },
   {
@@ -67,7 +63,6 @@ const NAV_SECTIONS: NavSection[] = [
       { href: "/dashboard/properties", label: "Properties", capability: "manage_brokers", icon: <Home className="h-4 w-4" /> },
       { href: "/dashboard/messages", label: "Messages", capability: "manage_messages", icon: <Mail className="h-4 w-4" /> },
       { href: "/dashboard/broadcasts", label: "Broadcasts", capability: "manage_messages", icon: <Megaphone className="h-4 w-4" /> },
-      { href: "/dashboard/comments", label: "Reviews", capability: "view_dashboard", icon: <MessageSquare className="h-4 w-4" /> },
       { href: "/dashboard/searches", label: "Searches", capability: "view_dashboard", icon: <History className="h-4 w-4" /> },
       { href: "/dashboard/recommendations", label: "Recommendations", capability: "manage_recommendations", icon: <Sparkles className="h-4 w-4" /> },
     ],
@@ -80,6 +75,8 @@ const NAV_SECTIONS: NavSection[] = [
       { href: "/dashboard/logs", label: "System Logs", capability: "view_logs", icon: <PanelBottomOpen className="h-4 w-4" /> },
       { href: "/dashboard/recommendation-lab", label: "Recommendation Lab", capability: "manage_recommendations", icon: <Gauge className="h-4 w-4" /> },
       { href: "/dashboard/recommendation-activity", label: "Recommendation Activity", capability: "manage_recommendations", icon: <Activity className="h-4 w-4" /> },
+      // Kept last: a lower-frequency task than the operational items above it.
+      { href: "/dashboard/landlord-verifications", label: "Landlord Verifications", capability: "manage_brokers", icon: <ScrollText className="h-4 w-4" /> },
     ],
   },
 ];
