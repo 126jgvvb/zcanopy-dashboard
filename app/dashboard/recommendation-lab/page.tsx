@@ -144,7 +144,7 @@ export default function RecommendationLabPage() {
   }, [prefilled]);
 
   const templates = templatesQuery.data?.templates ?? [];
-  const effectiveLimit = Math.max(1, Math.min(50, Number(limit || 10)));
+  const effectiveLimit = Math.max(1, Math.min(200, Number(limit || 10)));
   const results = useMemo(() => result?.items ?? [], [result]);
 
   const buildPayload = (): Record<string, unknown> => {
@@ -370,7 +370,7 @@ export default function RecommendationLabPage() {
                 <input
                   type="number"
                   min={1}
-                  max={50}
+                  max={200}
                   value={limit}
                   onChange={(e) => setLimit(Number(e.target.value))}
                   className="w-full rounded-xl border border-[var(--zcanopy-border)] px-3 py-2 text-sm"
