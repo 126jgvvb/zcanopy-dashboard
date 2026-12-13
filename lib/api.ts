@@ -1127,7 +1127,7 @@ export const adminApi = {
         reasons: Array<{ code: string; tone: string; text: string }>;
         listing: Record<string, unknown>;
       }>;
-      meta?: { candidates: number; passedHardFilters: number; returned: number; minScore: number };
+      meta?: { candidates: number; passedHardFilters: number; passedThreshold?: number; returned: number; minScore: number };
     }>("/admin/recommendations/simulate", {
       method: "POST",
       token,

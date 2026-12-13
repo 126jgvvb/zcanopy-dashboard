@@ -23,7 +23,7 @@ interface SimResult {
 
 interface SimResponse {
   items?: SimResult[];
-  meta?: { candidates: number; passedHardFilters: number; returned: number; minScore: number };
+  meta?: { candidates: number; passedHardFilters: number; passedThreshold?: number; returned: number; minScore: number };
 }
 
 interface ProfileResponse {
@@ -553,10 +553,11 @@ export default function RecommendationLabPage() {
               </div>
             ) : (
               <>
-                <div className="grid gap-3 sm:grid-cols-4">
+                <div className="grid gap-3 sm:grid-cols-5">
                   {[
                     ["Candidates", result.meta?.candidates ?? 0],
                     ["Passed filters", result.meta?.passedHardFilters ?? 0],
+                    ["Passed min score", result.meta?.passedThreshold ?? result.meta?.returned ?? 0],
                     ["Returned", result.meta?.returned ?? results.length],
                     ["Applied min score", result.meta?.minScore ?? (overrideMinScore ? minScore : serverMinScore)],
                   ].map(([label, value]) => (
