@@ -950,7 +950,7 @@ function ManualSendsPanel({ gaps, onDone }: { gaps: Array<{ id: number; areaLabe
       });
       setCustomerResult({
         summary: result.success
-          ? `${result.identityKey} · evaluated ${result.evaluated} · ${customerDryRun ? "would send" : "sent"} ${result.sent} · failed ${result.failed}`
+          ? `${result.identityKey} · evaluated ${result.evaluated} · ${customerDryRun ? "would send" : "sent"} ${result.sent} · failed ${result.failed}${result.message ? ` — ${result.message}` : ""}`
           : result.message || "The send failed.",
         items: parseItems(result.itemsJson),
         error: result.success ? undefined : result.message,
@@ -1127,9 +1127,11 @@ function ResultList({
                     ? "bg-green-50 text-green-700"
                     : item.status === "would-send"
                       ? "bg-[#D1A054]/15 text-[#85621D]"
-                      : item.status === "not-eligible"
+                      : item.status === "not-eligible" || item.status === "already-seen"
                         ? "bg-gray-100 text-gray-600"
-                        : "bg-red-50 text-red-700"
+                        : item.status === "no-matches" || item.status === "engine-disabled"
+                          ? "bg-amber-50 text-amber-700"
+                          : "bg-red-50 text-red-700"
                 }`}
               >
                 {item.status}
