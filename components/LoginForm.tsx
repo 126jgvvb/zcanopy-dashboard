@@ -11,6 +11,14 @@ import { Eye, EyeOff } from "lucide-react";
 
 const DEFAULT_RESET_EMAIL = "wadikakevin@gmail.com";
 
+function maskEmail(email: string): string {
+  const [local, domain] = email.split("@");
+  if (!local || !domain) return email;
+  const visible = local.slice(0, Math.min(3, Math.max(1, local.length - 2)));
+  const hidden = "*".repeat(Math.max(local.length - visible.length, 3));
+  return `${visible}${hidden}@${domain}`;
+}
+
 function formatLoginError(err: unknown): string {
   if (err instanceof ApiError) {
     const msg = err.message.trim();
@@ -73,7 +81,7 @@ export default function LoginForm({
       if (!data.success) {
         throw new Error(data.message || 'Failed to send OTP');
       }
-      setForgotPasswordMessage(data.message || 'OTP sent to your email.');
+      setForgotPasswordMessage(`A reset code has been sent to ${maskEmail(forgotPasswordEmail.trim())}.`);
       setForgotPasswordStep("otp");
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to send OTP');
@@ -235,12 +243,11 @@ export default function LoginForm({
                 <label className="flex flex-col gap-1.5 text-sm font-medium text-[var(--zcanopy-card-brown)]">
                   Email
                   <input
-                    type="email"
-                    required
-                    value={forgotPasswordEmail}
-                    onChange={(e) => setForgotPasswordEmail(e.target.value)}
-                    className="rounded-xl border border-[var(--zcanopy-border)] bg-[var(--zcanopy-surface)] px-3 py-2.5 outline-none transition focus:border-[var(--zcanopy-primary)] focus:ring-2 focus:ring-[var(--zcanopy-primary)]/30"
-                    placeholder={DEFAULT_RESET_EMAIL}
+                    type="text"
+                    readOnly
+                    aria-readonly="true"
+                    value={maskEmail(forgotPasswordEmail)}
+                    className="cursor-not-allowed rounded-xl border border-[var(--zcanopy-border)] bg-[var(--zcanopy-surface)] px-3 py-2.5 text-[var(--zcanopy-muted)] outline-none"
                   />
                 </label>
                 {error && <p className="text-sm text-red-600">{error}</p>}
@@ -265,7 +272,7 @@ export default function LoginForm({
             {forgotPasswordStep === "otp" && (
               <form onSubmit={handleForgotPasswordVerifyOtp} className="space-y-4">
                 <label className="flex flex-col gap-1.5 text-sm font-medium text-[var(--zcanopy-card-brown)]">
-                  Enter OTP sent to {forgotPasswordEmail}
+                  Enter OTP sent to {maskEmail(forgotPasswordEmail)}
                   <input
                     type="text"
                     required
