@@ -853,6 +853,7 @@ function NumberField({
   step = 1,
   min,
   max,
+  allowEmpty = false,
 }: {
   label: string;
   value: number;
@@ -861,6 +862,7 @@ function NumberField({
   step?: number;
   min?: number;
   max?: number;
+  allowEmpty?: boolean;
 }) {
   return (
     <label className="text-sm">
@@ -870,8 +872,15 @@ function NumberField({
         step={step}
         min={min}
         max={max}
-        value={value}
-        onChange={(e) => onChange(Math.max(min ?? -Infinity, Math.min(max ?? Infinity, Number(e.target.value))))}
+        value={Number.isNaN(value) ? "" : value}
+        onChange={(e) => {
+          if (allowEmpty && e.target.value.trim() === "") {
+            onChange(NaN);
+            return;
+          }
+          const next = Number(e.target.value);
+          onChange(Number.isNaN(next) ? next : Math.max(min ?? -Infinity, Math.min(max ?? Infinity, next)));
+        }}
         className="w-full rounded-xl border border-[var(--zcanopy-border)] bg-white px-3 py-2 outline-none focus:border-[var(--zcanopy-primary)]"
       />
       {hint ? <span className="mt-1 block text-xs text-gray-400">{hint}</span> : null}
@@ -935,8 +944,8 @@ function ManualSendsPanel({ gaps, onDone }: { gaps: Array<{ id: number; areaLabe
       const result = await adminApi.triggerMatchAlerts(admin!.token, {
         customerId: customerId.trim(),
         deviceId: deviceId.trim(),
-        limit,
-        minScore,
+        limit: Number.isFinite(limit) ? limit : undefined,
+        minScore: Number.isFinite(minScore) ? minScore : undefined,
         dryRun: customerDryRun,
       });
       setCustomerResult({
@@ -1011,7 +1020,15 @@ function ManualSendsPanel({ gaps, onDone }: { gaps: Array<{ id: number; areaLabe
               />
             </label>
             <NumberField label="Properties to send" value={limit} min={1} max={10} onChange={setLimit} />
-            <NumberField label="Minimum match score" value={minScore} min={0} max={100} onChange={setMinScore} />
+            <NumberField
+              label="Minimum match score"
+              value={minScore}
+              min={0}
+              max={100}
+              allowEmpty
+              onChange={setMinScore}
+              hint="Blank = use saved alert setting"
+            />
           </div>
           <label className="mt-3 flex items-center gap-2 text-sm text-gray-700">
             <input type="checkbox" checked={customerDryRun} onChange={(event) => setCustomerDryRun(event.target.checked)} />
@@ -1149,7 +1166,7 @@ function GapAlertButton({ gapId, label }: { gapId: number; label: string }) {
           setBusy(true);
           setOutcome(null);
           try {
-            const result = await adminApi.triggerDemandAlerts(admin!.token, { gapId, limit: 25 });
+            const result = await adminApi.triggerDemandAlerts(admin!.token, { gapId, limit: 20 });
             setOutcome(`queued ${result.queued} · sent ${result.sent} · failed ${result.failed}`);
           } catch (err) {
             setOutcome(err instanceof Error ? err.message : "failed");
