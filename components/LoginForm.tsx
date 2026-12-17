@@ -7,10 +7,8 @@ import Script from "next/script";
 import { useAuth } from "@/components/AuthProvider";
 import ZLoadingIndicator from "@/components/ZLoadingIndicator";
 import { COLORS } from "@/lib/theme";
-import { ApiError } from "@/lib/api";
+import { adminApi, ApiError } from "@/lib/api";
 import { Eye, EyeOff } from "lucide-react";
-
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE || 'http://localhost:4000/api';
 
 function formatLoginError(err: unknown): string {
   if (err instanceof ApiError) {
@@ -75,13 +73,8 @@ export default function LoginForm({
     setForgotPasswordMessage(null);
     setSubmitting(true);
     try {
-      const res = await fetch(`${API_BASE}/admin/forgot-password/otp/send`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: forgotPasswordEmail.trim() }),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.success) {
+      const data = await adminApi.sendForgotPasswordOtp(forgotPasswordEmail.trim());
+      if (!data.success) {
         throw new Error(data.message || 'Failed to send OTP');
       }
       setForgotPasswordMessage(data.message || 'OTP sent to your email.');
@@ -99,13 +92,8 @@ export default function LoginForm({
     setForgotPasswordMessage(null);
     setSubmitting(true);
     try {
-      const res = await fetch(`${API_BASE}/admin/forgot-password/otp/verify`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: forgotPasswordEmail.trim(), otp: forgotPasswordOtp.trim() }),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.valid) {
+      const data = await adminApi.verifyForgotPasswordOtp(forgotPasswordEmail.trim(), forgotPasswordOtp.trim());
+      if (!data.success || !data.valid) {
         throw new Error(data.message || 'Invalid OTP');
       }
       setForgotPasswordMessage('OTP verified. Set your new password.');
@@ -131,13 +119,12 @@ export default function LoginForm({
     }
     setSubmitting(true);
     try {
-      const res = await fetch(`${API_BASE}/admin/forgot-password/reset`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: forgotPasswordEmail.trim(), password: forgotPasswordNewPassword }),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.success) {
+      const data = await adminApi.resetPassword(
+        forgotPasswordEmail.trim(),
+        forgotPasswordOtp.trim(),
+        forgotPasswordNewPassword,
+      );
+      if (!data.success) {
         throw new Error(data.message || 'Failed to reset password');
       }
       setForgotPasswordMessage('Password reset successfully. You can now sign in.');

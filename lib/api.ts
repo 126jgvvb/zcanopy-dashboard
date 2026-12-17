@@ -889,8 +889,8 @@ export const adminApi = {
   verifyForgotPasswordOtp: (email: string, otp: string) =>
     apiFetch<{ success: boolean; message: string; valid: boolean }>("/admin/forgot-password/otp/verify", { method: "POST", body: { email, otp }}),
 
-  resetPassword: (email: string, password: string) =>
-    apiFetch<{ success: boolean; message: string }>("/admin/forgot-password/reset", { method: "POST", body: { email, password }}),
+  resetPassword: (email: string, otp: string, password: string) =>
+    apiFetch<{ success: boolean; message: string }>("/admin/forgot-password/reset", { method: "POST", body: { email, otp, password }}),
 
   featuredProperties: () =>
     apiFetch("/public/properties/featured", {}),
