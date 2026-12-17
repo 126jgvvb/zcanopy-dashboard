@@ -1,14 +1,15 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import Script from "next/script";
 import { useAuth } from "@/components/AuthProvider";
 import ZLoadingIndicator from "@/components/ZLoadingIndicator";
 import { COLORS } from "@/lib/theme";
 import { adminApi, ApiError } from "@/lib/api";
 import { Eye, EyeOff } from "lucide-react";
+
+const DEFAULT_RESET_EMAIL = "wadikakevin@gmail.com";
 
 function formatLoginError(err: unknown): string {
   if (err instanceof ApiError) {
@@ -31,25 +32,20 @@ export default function LoginForm({
   redirect?: string;
 }) {
   const router = useRouter();
-  const { login, googleLogin, loading: authLoading } = useAuth();
+  const { login, loading: authLoading } = useAuth();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [googleLoading, setGoogleLoading] = useState(false);
   const [forgotPasswordMode, setForgotPasswordMode] = useState(false);
-  const [forgotPasswordEmail, setForgotPasswordEmail] = useState("");
+  const [forgotPasswordEmail, setForgotPasswordEmail] = useState(DEFAULT_RESET_EMAIL);
   const [forgotPasswordOtp, setForgotPasswordOtp] = useState("");
   const [forgotPasswordNewPassword, setForgotPasswordNewPassword] = useState("");
   const [forgotPasswordConfirmPassword, setForgotPasswordConfirmPassword] = useState("");
   const [forgotPasswordStep, setForgotPasswordStep] = useState<"email" | "otp" | "reset">("email");
   const [forgotPasswordMessage, setForgotPasswordMessage] = useState<string | null>(null);
-  const googleButtonRef = useRef<HTMLDivElement>(null);
-  // The Google Identity Services script is loaded by this page; the button is
-  // rendered once it has arrived.
-  const [googleReady, setGoogleReady] = useState(false);
 
   const targetRedirect = redirect && redirect !== "/home" && redirect !== "/" ? redirect : "/dashboard";
 
@@ -130,7 +126,7 @@ export default function LoginForm({
       setForgotPasswordMessage('Password reset successfully. You can now sign in.');
       setForgotPasswordMode(false);
       setForgotPasswordStep("email");
-      setForgotPasswordEmail("");
+      setForgotPasswordEmail(DEFAULT_RESET_EMAIL);
       setForgotPasswordOtp("");
       setForgotPasswordNewPassword("");
       setForgotPasswordConfirmPassword("");
@@ -141,33 +137,6 @@ export default function LoginForm({
     }
   }
 
-  useEffect(() => {
-    if (!googleReady) return;
-    if (!window.google?.accounts?.id) return;
-    window.google.accounts.id.initialize({
-      client_id: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || '',
-      callback: async (response: { credential?: string }) => {
-        if (!response.credential) return;
-        setGoogleLoading(true);
-        try {
-          await googleLogin(response.credential);
-          router.replace(redirect || "/dashboard");
-        } catch {
-          setError("Google sign-in failed. Please try again.");
-        } finally {
-          setGoogleLoading(false);
-        }
-      },
-    });
-    if (googleButtonRef.current) {
-      window.google.accounts.id.renderButton(googleButtonRef.current, {
-        theme: 'outline',
-        width: '100%',
-        text: 'signin_with',
-      });
-    }
-  }, [login, router, redirect, googleReady]);
-
   if (authLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[var(--background)]">
@@ -177,12 +146,6 @@ export default function LoginForm({
   }
 
   return (
-    <>
-      <Script
-        src="https://accounts.google.com/gsi/client"
-        strategy="afterInteractive"
-        onLoad={() => setGoogleReady(true)}
-      />
     <div className="flex min-h-screen items-center justify-center bg-[var(--background)] p-4">
       <div className="w-full max-w-md rounded-2xl border border-[var(--zcanopy-border)] bg-[var(--zcanopy-surface)] p-8 shadow-[var(--zcanopy-shadow-md)]">
         <div className="mb-6 flex flex-col items-center gap-3">
@@ -262,14 +225,6 @@ export default function LoginForm({
             )}
           </button>
 
-          <div className="mt-4 flex items-center gap-3">
-            <div className="h-px flex-1 bg-[var(--zcanopy-border)]" />
-            <span className="text-xs text-[var(--zcanopy-muted)]">or</span>
-            <div className="h-px flex-1 bg-[var(--zcanopy-border)]" />
-          </div>
-
-          <div ref={googleButtonRef} className="mt-3 flex justify-center" />
-          {googleLoading && <p className="text-center text-sm text-gray-500">Signing in with Google...</p>}
         </form>
 
         {forgotPasswordMode && (
@@ -285,7 +240,7 @@ export default function LoginForm({
                     value={forgotPasswordEmail}
                     onChange={(e) => setForgotPasswordEmail(e.target.value)}
                     className="rounded-xl border border-[var(--zcanopy-border)] bg-[var(--zcanopy-surface)] px-3 py-2.5 outline-none transition focus:border-[var(--zcanopy-primary)] focus:ring-2 focus:ring-[var(--zcanopy-primary)]/30"
-                    placeholder="admin@zcanopy.com"
+                    placeholder={DEFAULT_RESET_EMAIL}
                   />
                 </label>
                 {error && <p className="text-sm text-red-600">{error}</p>}
@@ -381,6 +336,5 @@ export default function LoginForm({
         )}
       </div>
     </div>
-    </>
   );
 }
